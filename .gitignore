@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# node / vite
+node_modules/
+dist/
+*.local
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# pipeline caches (raw TMDB responses, embeddings) — outputs in public/data are committed
+pipeline/cache/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

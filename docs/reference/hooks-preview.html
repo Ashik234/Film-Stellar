@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmstellar — hook preview</title>
+<style>
+  :root {
+    --bg: #07080d; --panel: #0f1119; --line: #232736; --text: #e9e6df;
+    --muted: #8b8f9c; --gold: #d9b56a; --accent: #8ab4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 18px 24px 8px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font: 600 22px/1 Georgia, serif; letter-spacing: .5px; }
+  header h1 span { color: var(--gold); }
+  header p { margin: 0; color: var(--muted); }
+  .tabs { display: flex; gap: 8px; padding: 8px 24px 0; flex-wrap: wrap; }
+  .tab { background: var(--panel); border: 1px solid var(--line); color: var(--text);
+    padding: 9px 14px; border-radius: 10px 10px 0 0; cursor: pointer; font-weight: 600; }
+  .tab small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .tab.on { border-color: var(--gold); border-bottom-color: var(--bg); background: var(--bg); color: var(--gold); }
+  .stage { display: grid; grid-template-columns: 1fr 280px; gap: 0; border-top: 1px solid var(--gold);
+    margin: 0 24px; min-height: 560px; }
+  @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } }
+  .sky { position: relative; min-height: 560px; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .tip { position: absolute; pointer-events: none; background: rgba(15,17,25,.95); border: 1px solid var(--line);
+    padding: 8px 10px; border-radius: 8px; font-size: 12px; display: none; max-width: 240px; z-index: 2; }
+  .tip b { display: block; font-size: 13px; }
+  .tip i { color: var(--muted); font-style: normal; }
+  aside { border-left: 1px solid var(--line); padding: 16px; background: var(--panel); }
+  aside h3 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--gold); }
+  aside p.hint { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .chip { border: 1px solid var(--line); background: #151826; color: var(--text); border-radius: 999px;
+    padding: 5px 11px; cursor: pointer; font-size: 12.5px; }
+  .chip:hover { border-color: #3b4157; }
+  .chip.on { background: var(--gold); color: #111; border-color: var(--gold); font-weight: 600; }
+  .people { display: flex; flex-direction: column; gap: 4px; max-height: 330px; overflow: auto; }
+  .person { text-align: left; border: 1px solid transparent; background: none; color: var(--text);
+    padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 13px; display: flex; justify-content: space-between; }
+  .person:hover { background: #171a28; }
+  .person.on { border-color: var(--gold); background: #1b1a14; }
+  .person span { color: var(--muted); font-size: 12px; }
+  .career { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+  .career b { color: var(--text); }
+  .slider { width: 100%; accent-color: var(--gold); }
+  .year { font: 600 42px/1 Georgia, serif; color: var(--gold); margin: 4px 0; }
+  .move { min-height: 40px; color: var(--accent); font-size: 13px; }
+  button.play { background: var(--gold); color: #111; border: 0; border-radius: 8px; padding: 8px 14px;
+    font-weight: 700; cursor: pointer; }
+  .pick { margin: 22px 24px 40px; }
+  .pick h2 { font: 600 18px Georgia, serif; margin: 0 0 4px; }
+  .pick p { color: var(--muted); margin: 0 0 12px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .option { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .option.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+  .option h3 { margin: 0 0 4px; font-size: 14px; }
+  .option p { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Film<span>stellar</span></h1>
+  <p>Preview of the 3 hook ideas · ~70 real films, mock positions · hover any star</p>
+</header>
+
+<div class="tabs">
+  <button class="tab on" data-tab="A">A · Constellations<small>link films by person or genre</small></button>
+  <button class="tab" data-tab="B">B · Colour stars<small>each star = the film's palette</small></button>
+  <button class="tab" data-tab="C">C · Time-lapse<small>watch cinema's sky fill in</small></button>
+</div>
+
+<div class="stage">
+  <div class="sky" id="sky">
+    <canvas id="cv"></canvas>
+    <div class="tip" id="tip"></div>
+  </div>
+  <aside id="side"></aside>
+</div>
+
+<div class="pick">
+  <h2>Which should Filmstellar ship with?</h2>
+  <p>Click any you want (multiple OK), then reply in the terminal.</p>
+  <div class="options" data-multiselect>
+    <div class="option" data-choice="A" onclick="toggleSelect(this)"><h3>A · Constellations</h3><p>Director / cinematographer / composer / genre lines across the sky.</p></div>
+    <div class="option" data-choice="B" onclick="toggleSelect(this)"><h3>B · Colour stars</h3><p>Stars glow in each film's real colour palette.</p></div>
+    <div class="option" data-choice="C" onclick="toggleSelect(this)"><h3>C · Time-lapse</h3><p>Decade slider; film movements light up.</p></div>
+  </div>
+</div>
+
+<script>
+// ── Genre regions (mock layout; real site gets these from embeddings) ──
+const REGIONS = {
+  scifi:   { label: 'Sci-Fi',            x: 0.20, y: 0.22, c: '#6aa8ff' },
+  crime:   { label: 'Crime & Thriller',  x: 0.74, y: 0.20, c: '#ff7a6a' },
+  drama:   { label: 'Drama',             x: 0.47, y: 0.48, c: '#c9b28a' },
+  western: { label: 'Western & Epic',    x: 0.16, y: 0.74, c: '#e0a050' },
+  romance: { label: 'Romance & Comedy',  x: 0.78, y: 0.72, c: '#f08ab8' },
+  horror:  { label: 'Horror',            x: 0.47, y: 0.88, c: '#b070e0' },
+};
+// title, year, genres, director, cinematographer, composer, palette colour
+const F = [
+ ['Blade Runner 2049',2017,['scifi'],'Denis Villeneuve','Roger Deakins','Hans Zimmer','#e8833a'],
+ ['Blade Runner',1982,['scifi','crime'],'Ridley Scott','Jordan Cronenweth','Vangelis','#2f7fb0'],
+ ['Arrival',2016,['scifi','drama'],'Denis Villeneuve','Bradford Young','Jóhann Jóhannsson','#9aa8b0'],
+ ['Dune',2021,['scifi'],'Denis Villeneuve','Greig Fraser','Hans Zimmer','#d2ad6e'],
+ ['Interstellar',2014,['scifi','drama'],'Christopher Nolan','Hoyte van Hoytema','Hans Zimmer','#a9bdd0'],
+ ['Inception',2010,['scifi','crime'],'Christopher Nolan','Wally Pfister','Hans Zimmer','#5f86a8'],
+ ['2001: A Space Odyssey',1968,['scifi'],'Stanley Kubrick','Geoffrey Unsworth',null,'#eeeae0'],
+ ['Her',2013,['scifi','romance'],'Spike Jonze','Hoyte van Hoytema','Arcade Fire','#ea6f55'],
+ ['Ex Machina',2014,['scifi'],'Alex Garland','Rob Hardy',null,'#7fa070'],
+ ['The Matrix',1999,['scifi','crime'],'The Wachowskis','Bill Pope',null,'#3fbf55'],
+ ['Children of Men',2006,['scifi','drama'],'Alfonso Cuarón','Emmanuel Lubezki',null,'#78806f'],
+ ['Gravity',2013,['scifi'],'Alfonso Cuarón','Emmanuel Lubezki','Steven Price','#2c3f5c'],
+ ['Sicario',2015,['crime'],'Denis Villeneuve','Roger Deakins','Jóhann Jóhannsson','#c08f50'],
+ ['Prisoners',2013,['crime','drama'],'Denis Villeneuve','Roger Deakins','Jóhann Jóhannsson','#76858c'],
+ ['No Country for Old Men',2007,['crime','western'],'Coen Brothers','Roger Deakins','Carter Burwell','#c9a676'],
+ ['Fargo',1996,['crime'],'Coen Brothers','Roger Deakins','Carter Burwell','#e4ebef'],
+ ['The Dark Knight',2008,['crime'],'Christopher Nolan','Wally Pfister','Hans Zimmer','#36597a'],
+ ['Memento',2000,['crime'],'Christopher Nolan','Wally Pfister',null,'#98987f'],
+ ['Se7en',1995,['crime','horror'],'David Fincher','Darius Khondji','Howard Shore','#7d7a3e'],
+ ['Zodiac',2007,['crime'],'David Fincher','Harris Savides',null,'#879872'],
+ ['Drive',2011,['crime','romance'],'Nicolas Winding Refn','Newton Thomas Sigel','Cliff Martinez','#ff3aa0'],
+ ['Taxi Driver',1976,['crime','drama'],'Martin Scorsese','Michael Chapman','Bernard Herrmann','#c43c3c'],
+ ['Goodfellas',1990,['crime'],'Martin Scorsese','Michael Ballhaus',null,'#a8503c'],
+ ['Pulp Fiction',1994,['crime'],'Quentin Tarantino','Andrzej Sekuła',null,'#e0aa3a'],
+ ['Oldboy',2003,['crime'],'Park Chan-wook','Chung Chung-hoon',null,'#3f8a62'],
+ ['Parasite',2019,['crime','drama'],'Bong Joon-ho','Hong Kyung-pyo',null,'#8a9a62'],
+ ['Skyfall',2012,['crime'],'Sam Mendes','Roger Deakins','Thomas Newman','#f0a040'],
+ ['Breathless',1960,['crime','romance'],'Jean-Luc Godard','Raoul Coutard',null,'#d4d4d4'],
+ ['In the Mood for Love',2000,['romance','drama'],'Wong Kar-wai','Christopher Doyle',null,'#c4202c'],
+ ['Chungking Express',1994,['romance'],'Wong Kar-wai','Christopher Doyle',null,'#f2c83a'],
+ ['Moonlight',2016,['drama'],'Barry Jenkins','James Laxton','Nicholas Britell','#2f68c8'],
+ ['The Social Network',2010,['drama'],'David Fincher','Jeff Cronenweth','Reznor & Ross','#c0922e'],
+ ['There Will Be Blood',2007,['drama','western'],'Paul Thomas Anderson','Robert Elswit','Jonny Greenwood','#94622e'],
+ ['Phantom Thread',2017,['drama','romance'],'Paul Thomas Anderson',null,'Jonny Greenwood','#e0d2c2'],
+ ['The Master',2012,['drama'],'Paul Thomas Anderson','Mihai Mălaimare Jr.','Jonny Greenwood','#3e7598'],
+ ['1917',2019,['drama'],'Sam Mendes','Roger Deakins','Thomas Newman','#cf8240'],
+ ["Schindler's List",1993,['drama'],'Steven Spielberg','Janusz Kamiński','John Williams','#a2a2a2'],
+ ['Saving Private Ryan',1998,['drama'],'Steven Spielberg','Janusz Kamiński','John Williams','#848462'],
+ ['Roma',2018,['drama'],'Alfonso Cuarón','Alfonso Cuarón',null,'#c6c6c6'],
+ ['The Tree of Life',2011,['drama'],'Terrence Malick','Emmanuel Lubezki','Alexandre Desplat','#e2bd60'],
+ ['Birdman',2014,['drama','romance'],'Alejandro G. Iñárritu','Emmanuel Lubezki','Antonio Sánchez','#c07040'],
+ ['The 400 Blows',1959,['drama'],'François Truffaut','Henri Decaë',null,'#c8c8c8'],
+ ['Whiplash',2014,['drama'],'Damien Chazelle','Sharone Meir','Justin Hurwitz','#e4aa3a'],
+ ['The Revenant',2015,['western','drama'],'Alejandro G. Iñárritu','Emmanuel Lubezki','Ryuichi Sakamoto','#9ab2c6'],
+ ['True Grit',2010,['western'],'Coen Brothers','Roger Deakins','Carter Burwell','#b08a60'],
+ ['The Assassination of Jesse James',2007,['western','drama'],'Andrew Dominik','Roger Deakins','Nick Cave & Warren Ellis','#d4ae72'],
+ ['The Good, the Bad and the Ugly',1966,['western'],'Sergio Leone','Tonino Delli Colli','Ennio Morricone','#dca250'],
+ ['Once Upon a Time in the West',1968,['western'],'Sergio Leone','Tonino Delli Colli','Ennio Morricone','#cf8c4e'],
+ ['Django Unchained',2012,['western','crime'],'Quentin Tarantino','Robert Richardson',null,'#c25c2c'],
+ ['The Hateful Eight',2015,['western','crime'],'Quentin Tarantino','Robert Richardson','Ennio Morricone','#e8ecee'],
+ ['La La Land',2016,['romance'],'Damien Chazelle','Linus Sandgren','Justin Hurwitz','#7450d0'],
+ ['The Grand Budapest Hotel',2014,['romance'],'Wes Anderson','Robert Yeoman','Alexandre Desplat','#f096b4'],
+ ['Moonrise Kingdom',2012,['romance'],'Wes Anderson','Robert Yeoman','Alexandre Desplat','#f0cc60'],
+ ['The Royal Tenenbaums',2001,['romance','drama'],'Wes Anderson','Robert Yeoman','Mark Mothersbaugh','#d27060'],
+ ['Amélie',2001,['romance'],'Jean-Pierre Jeunet','Bruno Delbonnel','Yann Tiersen','#5cb04c'],
+ ['Lost in Translation',2003,['romance','drama'],'Sofia Coppola','Lance Acord',null,'#f0aab2'],
+ ['Before Sunrise',1995,['romance'],'Richard Linklater','Lee Daniel',null,'#d4bf92'],
+ ['Pierrot le Fou',1965,['romance','crime'],'Jean-Luc Godard','Raoul Coutard',null,'#e03c3c'],
+ ['The Shining',1980,['horror'],'Stanley Kubrick','John Alcott',null,'#c8362c'],
+ ['Hereditary',2018,['horror','drama'],'Ari Aster','Paweł Pogorzelski','Colin Stetson','#6a4430'],
+ ['Midsommar',2019,['horror'],'Ari Aster','Paweł Pogorzelski','Bobby Krlic','#f6e8a8'],
+ ['Get Out',2017,['horror'],'Jordan Peele','Toby Oliver',null,'#58693f'],
+ ['Suspiria',1977,['horror'],'Dario Argento','Luciano Tovoli','Goblin','#e8243e'],
+ ['Psycho',1960,['horror','crime'],'Alfred Hitchcock','John L. Russell','Bernard Herrmann','#bcbcbc'],
+ ['Vertigo',1958,['crime','romance'],'Alfred Hitchcock','Robert Burks','Bernard Herrmann','#3a9a70'],
+ ['The Godfather',1972,['crime','drama'],'Francis Ford Coppola','Gordon Willis','Nino Rota','#8a5a2a'],
+ ['Apocalypse Now',1979,['drama'],'Francis Ford Coppola','Vittorio Storaro','Carmine Coppola','#e06a2a'],
+ ['Annie Hall',1977,['romance'],'Woody Allen','Gordon Willis',null,'#c8a878'],
+ ['Easy Rider',1969,['drama'],'Dennis Hopper','László Kovács',null,'#d8a040'],
+].map(([title,year,genres,director,dp,composer,color]) => ({title,year,genres,director,dp,composer,color}));
+
+// deterministic jitter so the layout is stable
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+F.forEach(f => {
+  const rs = f.genres.map(g => REGIONS[g]);
+  const w = rs.length === 1 ? [1] : [0.62, 0.38];
+  f.bx = rs.reduce((s, r, i) => s + r.x * w[i], 0) + (rnd() - .5) * 0.15;
+  f.by = rs.reduce((s, r, i) => s + r.y * w[i], 0) + (rnd() - .5) * 0.13;
+  f.tw = rnd() * Math.PI * 2;
+});
+// faint background dust stars
+const DUST = Array.from({length: 260}, () => ({x: rnd(), y: rnd(), r: rnd() * 1.1 + .2, a: rnd() * .5 + .1}));
+
+const MOVEMENTS = [
+  [1958, 1967, 'French New Wave', 'Godard, Truffaut — Breathless, The 400 Blows'],
+  [1967, 1980, 'New Hollywood', 'Coppola, Scorsese, Hopper — The Godfather, Taxi Driver'],
+  [1990, 2004, 'Hong Kong & Korean waves', 'Wong Kar-wai, Park Chan-wook'],
+  [2013, 2020, 'Elevated horror & A24 era', 'Ari Aster, Jordan Peele, Barry Jenkins'],
+];
+
+// ── State ──
+const st = { tab: 'A', mode: 'dp', who: 'Roger Deakins', year: 1958, playing: false, hover: null, t0: performance.now() };
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const sky = document.getElementById('sky'), tip = document.getElementById('tip'), side = document.getElementById('side');
+let W = 0, H = 0;
+function resize() {
+  const r = sky.getBoundingClientRect(), d = devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize);
+const px = f => [f.bx * W, f.by * H];
+
+// ── Side panels ──
+const MODES = { director: 'Director', dp: 'Cinematographer', composer: 'Composer', genre: 'Genre' };
+function groups(mode) {
+  const m = new Map();
+  F.forEach(f => {
+    const keys = mode === 'genre' ? f.genres : [f[mode]];
+    keys.forEach(k => { if (k) m.set(k, (m.get(k) || []).concat(f)); });
+  });
+  return [...m.entries()].filter(([, v]) => v.length >= 2).sort((a, b) => b[1].length - a[1].length);
+}
+function renderSide() {
+  if (st.tab === 'A') {
+    const gs = groups(st.mode);
+    if (!gs.find(([k]) => k === st.who)) st.who = gs[0][0];
+    const films = (gs.find(([k]) => k === st.who) || [, []])[1].slice().sort((a, b) => a.year - b.year);
+    side.innerHTML = `
+      <h3>Draw constellations by</h3>
+      <div class="seg">${Object.entries(MODES).map(([k, v]) => `<button class="chip ${st.mode === k ? 'on' : ''}" data-mode="${k}">${v}</button>`).join('')}</div>
+      <p class="hint">${st.mode === 'genre' ? 'Lines join every film in a genre — crossover films pull lines between regions.' : 'Lines join their films in release order, so you trace a whole career across genres.'}</p>
+      <div class="people">${gs.map(([k, v]) => `<button class="person ${k === st.who ? 'on' : ''}" data-who="${k}">${st.mode === 'genre' ? REGIONS[k].label : k}<span>${v.length}</span></button>`).join('')}</div>
+      <div class="career"><b>${st.mode === 'genre' ? REGIONS[st.who].label : st.who}</b><br>${films.map(f => `${f.year} · ${f.title}`).join('<br>')}</div>`;
+    side.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { st.mode = b.dataset.mode; st.who = null; renderSide(); });
+    side.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { st.who = b.dataset.who; renderSide(); });
+  } else if (st.tab === 'B') {
+    side.innerHTML = `
+      <h3>Colour stars</h3>
+      <p class="hint">Every star glows in its film's dominant colour, computed from its stills. The sky becomes a mood map: neon crime up top, sun-bleached westerns bottom-left, pastel Wes Anderson bottom-right.</p>
+      <p class="hint">Hover a star to see its swatch. Compare with the plain genre colouring:</p>
+      <div class="seg"><button class="chip ${st.plain ? '' : 'on'}" data-p="0">Film colours</button><button class="chip ${st.plain ? 'on' : ''}" data-p="1">Genre colours</button></div>
+      <div class="legend">${Object.values(REGIONS).map(r => `<span><i style="background:${r.c}"></i>${r.label}</span>`).join('')}</div>`;
+    side.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.plain = b.dataset.p === '1'; renderSide(); });
+  } else {
+    const mv = MOVEMENTS.find(([a, b]) => st.year >= a && st.year <= b);
+    side.innerHTML = `
+      <h3>Time-lapse</h3>
+      <p class="hint">Drag or press play. Films appear in their release year; movements are called out as they happen.</p>
+      <div class="year">${st.year}</div>
+      <input class="slider" type="range" min="1955" max="2025" value="${st.year}" id="yr">
+      <p><button class="play" id="play">${st.playing ? '❚❚ Pause' : '▶ Play'}</button></p>
+      <div class="move">${mv ? `★ <b>${mv[2]}</b><br><span style="color:var(--muted)">${mv[3]}</span>` : ''}</div>
+      <p class="hint">${F.filter(f => f.year <= st.year).length} of ${F.length} films lit</p>`;
+    document.getElementById('yr').oninput = e => { st.year = +e.target.value; st.playing = false; renderSide(); };
+    document.getElementById('play').onclick = () => { if (st.year >= 2025) st.year = 1955; st.playing = !st.playing; renderSide(); };
+  }
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  st.tab = t.dataset.tab; if (st.tab === 'C') { st.year = 1955; st.playing = true; } renderSide();
+});
+
+// ── Drawing ──
+function linked() {
+  if (st.tab !== 'A' || !st.who) return [];
+  return F.filter(f => st.mode === 'genre' ? f.genres.includes(st.who) : f[st.mode] === st.who).sort((a, b) => a.year - b.year);
+}
+function glow(x, y, r, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+  g.addColorStop(0, color); g.addColorStop(1, 'transparent');
+  ctx.globalAlpha = alpha * .55; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 5, 0, 7); ctx.fill();
+  ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+let lastYearTick = 0;
+function frame(now) {
+  const t = (now - st.t0) / 1000;
+  if (st.tab === 'C' && st.playing && now - lastYearTick > 170) {
+    lastYearTick = now; st.year++; if (st.year >= 2025) { st.year = 2025; st.playing = false; } renderSide();
+  }
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createRadialGradient(W * .5, H * .45, 0, W * .5, H * .5, Math.max(W, H) * .75);
+  bg.addColorStop(0, '#11131f'); bg.addColorStop(1, '#06070b'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  DUST.forEach(d => { ctx.globalAlpha = d.a * (.7 + .3 * Math.sin(t * 1.3 + d.x * 40)); ctx.fillStyle = '#cfd6ff';
+    ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.r, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+
+  // region labels
+  ctx.textAlign = 'center'; ctx.font = '600 11px system-ui';
+  Object.entries(REGIONS).forEach(([k, r]) => {
+    const active = st.tab === 'A' && st.mode === 'genre' && st.who === k;
+    ctx.fillStyle = active ? r.c : 'rgba(200,205,225,.28)';
+    ctx.fillText(r.label.toUpperCase(), r.x * W, r.y * H - 62);
+  });
+
+  const L = linked(), set = new Set(L);
+  // constellation lines
+  if (L.length > 1) {
+    const col = st.mode === 'genre' ? REGIONS[st.who].c : '#d9b56a';
+    ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.shadowColor = col; ctx.shadowBlur = 10;
+    const prog = Math.min(1, ((t * 1000) % 100000) / 1);
+    ctx.beginPath();
+    if (st.mode === 'genre') {
+      // nearest-neighbour chain so it reads as a constellation, not a scribble
+      const left = L.slice(1), path = [L[0]];
+      while (left.length) { const [lx, ly] = px(path[path.length - 1]);
+        let bi = 0, bd = 1e9; left.forEach((f, i) => { const [x, y] = px(f); const d = (x - lx) ** 2 + (y - ly) ** 2; if (d < bd) { bd = d; bi = i; } });
+        path.push(left.splice(bi, 1)[0]); }
+      path.forEach((f, i) => { const [x, y] = px(f); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    } else {
+      L.forEach((f, i) => { const [x, y] = px(f); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    }
+    ctx.setLineDash([5, 5]); ctx.lineDashOffset = -t * 18; ctx.stroke(); ctx.setLineDash([]); ctx.shadowBlur = 0;
+  }
+
+  // stars
+  F.forEach(f => {
+    const [x, y] = px(f);
+    let col = '#dfe4ff', a = .9, r = 2.6;
+    const tw = .75 + .25 * Math.sin(t * 2 + f.tw);
+    if (st.tab === 'A') {
+      col = REGIONS[f.genres[0]].c;
+      if (L.length) { a = set.has(f) ? 1 : .18; r = set.has(f) ? 4 : 2.2; if (set.has(f)) col = st.mode === 'genre' ? REGIONS[st.who].c : '#ffe2a0'; }
+    } else if (st.tab === 'B') {
+      col = st.plain ? REGIONS[f.genres[0]].c : f.color; r = 3.8;
+    } else {
+      col = '#ffe9c0';
+      if (f.year > st.year) { a = 0; }
+      else { const age = st.year - f.year; r = age < 2 ? 5.5 - age : 3; col = age < 2 ? '#ffffff' : f.color; }
+    }
+    if (a > 0) glow(x, y, r, col, a * tw);
+    if (st.hover === f && a > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 7); ctx.stroke(); }
+    // labels on linked stars
+    if (st.tab === 'A' && set.has(f)) {
+      ctx.fillStyle = 'rgba(240,235,220,.92)'; ctx.font = '11px system-ui'; ctx.textAlign = 'left';
+      ctx.fillText(`${f.title} '${String(f.year).slice(2)}`, x + 8, y - 6);
+    }
+  });
+  requestAnimationFrame(frame);
+}
+
+sky.addEventListener('mousemove', e => {
+  const r = sky.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, bd = 18 * 18;
+  F.forEach(f => { if (st.tab === 'C' && f.year > st.year) return; const [x, y] = px(f); const d = (x - mx) ** 2 + (y - my) ** 2; if (d < bd) { bd = d; best = f; } });
+  st.hover = best;
+  if (!best) { tip.style.display = 'none'; return; }
+  tip.style.display = 'block';
+  tip.style.left = Math.min(mx + 14, W - 250) + 'px'; tip.style.top = (my + 14) + 'px';
+  tip.innerHTML = `<b>${best.title} (${best.year})</b>
+    <i>Dir.</i> ${best.director}<br><i>DP</i> ${best.dp || '—'}<br><i>Music</i> ${best.composer || '—'}<br>
+    <i>Genres</i> ${best.genres.map(g => REGIONS[g].label).join(', ')}<br>
+    <span style="display:inline-block;width:46px;height:9px;border-radius:3px;background:${best.color};margin-top:5px"></span>`;
+});
+sky.addEventListener('mouseleave', () => { st.hover = null; tip.style.display = 'none'; });
+// click a star in A → jump to its director
+sky.addEventListener('click', () => { if (st.tab === 'A' && st.hover) { const v = st.mode === 'genre' ? st.hover.genres[0] : st.hover[st.mode]; if (v) { st.who = v; renderSide(); } } });
+
+resize(); renderSide(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
