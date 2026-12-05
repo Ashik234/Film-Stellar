@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { clickStar, openConstellation } from './constellations/actions';
 import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
+import { surpriseMe } from './discover/surpriseMe';
 import { FiltersBar } from './filters/FiltersBar';
 import { WatchlistDrawer } from './storage/WatchlistDrawer';
 import { TastePanel } from './taste/TastePanel';
@@ -15,6 +16,7 @@ import { useHashSync } from './routing/useHashSync';
 import { SearchBox } from './search/SearchBox';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
+import { Tour } from './tour/Tour';
 import { Sheet, useMediaQuery } from './ui/Sheet';
 
 if (import.meta.env.DEV) (window as unknown as { __fs: typeof useStore }).__fs = useStore;
@@ -24,6 +26,7 @@ export default function App() {
   const selected = useStore((s) => s.selected);
   const mode = useStore((s) => s.mode);
   const filters = useStore((s) => s.filters);
+  const onlyMine = useStore((s) => s.onlyMine);
   const [drawer, setDrawer] = useState<'filters' | 'watchlist' | 'taste' | null>(null);
   const pickCount = usePicks((s) => s.ids.length);
   const filtersOpen = drawer === 'filters';
@@ -31,6 +34,8 @@ export default function App() {
   const toggleDrawer = (d: 'filters' | 'watchlist' | 'taste') => setDrawer((cur) => (cur === d ? null : d));
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
+  // Captured before routing can rewrite it: the tour never shows to visitors who arrived on a deep link.
+  const [initialHash] = useState(() => window.location.hash);
   const conOpen = useStore((s) => s.conOpen);
   const setConOpen = (v: boolean | ((o: boolean) => boolean)) =>
     useStore.getState().setConOpen(typeof v === 'function' ? v(useStore.getState().conOpen) : v);
@@ -74,6 +79,16 @@ export default function App() {
         <div className="toolbar">
           <button
             type="button"
+            className="tool"
+            aria-label="Surprise me"
+            title="Fly to a random hidden gem"
+            disabled={!cat}
+            onClick={() => void surpriseMe()}
+          >
+            <span aria-hidden="true">✧</span> <span className="tool-label">Surprise</span>
+          </button>
+          <button
+            type="button"
             className={`tool ${filtersOpen ? 'on' : ''} ${filtersActive(filters) ? 'live' : ''}`}
             aria-pressed={filtersOpen}
             aria-label="Filters"
@@ -93,7 +108,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={`tool ${drawer === 'watchlist' ? 'on' : ''}`}
+            className={`tool ${drawer === 'watchlist' ? 'on' : ''} ${onlyMine ? 'live' : ''}`}
             aria-pressed={drawer === 'watchlist'}
             aria-label="Watchlist"
             onClick={() => toggleDrawer('watchlist')}
@@ -125,6 +140,7 @@ export default function App() {
       </Sheet>
       <FilmPanelContainer onPerson={onPerson} />
       <Footer />
+      {cat && <Tour initialHash={initialHash} />}
     </div>
   );
 }

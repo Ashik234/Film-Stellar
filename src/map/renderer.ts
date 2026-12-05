@@ -1,6 +1,7 @@
 import type { Constellation } from '../constellations/modes';
 import type { Catalog } from '../data/types';
 import { starLabel } from '../data/util';
+import type { SkyRings } from '../storage/mySky';
 import type { Highlights, Rays } from '../store';
 import type { Camera } from './camera';
 import { Sky } from './sky';
@@ -64,6 +65,7 @@ export class Renderer {
   private rays: Rays | null = null;
   private con: ConstellationLayer | null = null;
   private highlights: Highlights | null = null;
+  private mine: SkyRings | null = null;
   private member = new Uint8Array(0);
   /** Brightest stars per region: drawn live with their own twinkle phase, kept out of the cache. */
   private twinkler: Uint8Array;
@@ -112,8 +114,13 @@ export class Renderer {
   setLayer(name: 'rays', data: Rays | null): void;
   setLayer(name: 'constellation', data: ConstellationLayer | null): void;
   setLayer(name: 'highlights', data: Highlights | null): void;
-  setLayer(name: 'rays' | 'constellation' | 'highlights', data: Rays | ConstellationLayer | Highlights | null): void {
+  setLayer(name: 'mine', data: SkyRings | null): void;
+  setLayer(
+    name: 'rays' | 'constellation' | 'highlights' | 'mine',
+    data: Rays | ConstellationLayer | Highlights | SkyRings | null,
+  ): void {
     if (name === 'rays') this.rays = data as Rays | null;
+    else if (name === 'mine') this.mine = data as SkyRings | null;
     else if (name === 'highlights') this.highlights = data as Highlights | null;
     else {
       this.con = data as ConstellationLayer | null;
@@ -160,6 +167,7 @@ export class Renderer {
     if (cam.zoom > 4) this.drawStarLabels(cam);
     this.drawConstellationLabels(cam);
     this.drawHighlights(cam);
+    this.drawMine(cam);
     this.drawRing(cam, fs.selected, '#d9b56a', 6, 1.5);
     this.drawRing(cam, fs.hover, '#ffffff', 5, 1);
   }
@@ -447,6 +455,28 @@ export class Renderer {
       ctx.fillText(starLabel(cat, i), x + 8, y - 6);
       placed++;
     }
+  }
+
+  /** Watchlist rings: live overlay, so the cached star layer never changes with the watchlist. */
+  private drawMine(cam: Camera): void {
+    const m = this.mine;
+    if (!m || m.idx.length === 0) return;
+    const { ctx, cat, width: w, height: h } = this;
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < m.idx.length; k++) {
+      const i = m.idx[k];
+      const vis = this.visibility[i];
+      if (vis <= 0) continue;
+      const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
+      const r = starRadius(cat.size[i], cam.zoom) + 3;
+      if (x < -r || y < -r || x > w + r || y > h + r) continue;
+      ctx.globalAlpha = vis >= 0.5 ? 0.9 : 0.35;
+      ctx.strokeStyle = m.color[k];
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawRing(cam: Camera, i: number, color: string, pad: number, width: number): void {

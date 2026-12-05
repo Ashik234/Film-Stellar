@@ -13,6 +13,21 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** Join the shared Escape stack while `open`: Escape calls `close` only when this is the topmost entry. */
+export function useEscape(open: boolean, close: () => void): void {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const entry = { close: () => closeRef.current() };
+    stack.push(entry);
+    return () => {
+      const k = stack.indexOf(entry);
+      if (k >= 0) stack.splice(k, 1);
+    };
+  }, [open]);
+}
+
 export function useMediaQuery(q: string): boolean {
   const [m, setM] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
@@ -43,17 +58,7 @@ export function Sheet({ open, onClose, label, side = 'right', children }: Props)
     if (open) setSnap(SNAPS[0]);
   }, [open]);
 
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const entry = { close: () => closeRef.current() };
-    stack.push(entry);
-    return () => {
-      const k = stack.indexOf(entry);
-      if (k >= 0) stack.splice(k, 1);
-    };
-  }, [open]);
+  useEscape(open, onClose);
 
   if (!open) return null;
 

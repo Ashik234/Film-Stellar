@@ -34,14 +34,23 @@ export function matches(f: Filters, cat: Catalog, i: number): boolean {
   return true;
 }
 
-/** Per-film alpha: 1, 0.2 outside the constellation, 0.08 failing filters — the lowest that applies. */
-export function visibility(cat: Catalog, f: Filters, c: Constellation | null | undefined): Float32Array {
+/**
+ * Per-film alpha: 1, 0.2 outside the constellation, 0.08 failing filters or outside `only` ("show only my
+ * films") — the lowest that applies.
+ */
+export function visibility(
+  cat: Catalog,
+  f: Filters,
+  c: Constellation | null | undefined,
+  only?: Set<number> | null,
+): Float32Array {
   const v = new Float32Array(cat.count).fill(1);
   if (c) {
     v.fill(DIM_CONSTELLATION);
     for (const i of c.members) v[i] = 1;
   }
   if (filtersActive(f)) for (let i = 0; i < cat.count; i++) if (!matches(f, cat, i)) v[i] = Math.min(v[i], DIM_FILTER);
+  if (only) for (let i = 0; i < cat.count; i++) if (!only.has(i)) v[i] = Math.min(v[i], DIM_FILTER);
   return v;
 }
 
