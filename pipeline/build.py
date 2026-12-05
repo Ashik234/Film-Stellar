@@ -9,7 +9,7 @@ import sys
 
 import numpy as np
 
-from . import config, embed, fetch, layout
+from . import config, embed, fetch, layout, locations
 from .export import export
 from .io import read_json
 from .neighbours import top_k_cosine
@@ -32,10 +32,15 @@ def run(media: str, limit: int | None, skip_fetch: bool) -> None:
     q, scale = quantise(vecs, dim=64)
     people = build_people(films)
     print(f"people: {len(people['directors'])} directors, {len(people['actors'])} actors (2+ films)")
+    print("== locations")
+    try:
+        locations.run(media)
+    except Exception as e:  # Wikidata being down must not block a build; keep any cached result
+        print(f"locations step failed ({e}); using cached locations if present")
     loc_path = cache / "locations.json"
-    locations = read_json(loc_path) if loc_path.exists() else {}
+    locs = read_json(loc_path) if loc_path.exists() else {}
     print("== export")
-    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locations)
+    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs)
 
 
 def main() -> None:
