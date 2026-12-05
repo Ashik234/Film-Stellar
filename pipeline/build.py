@@ -33,7 +33,17 @@ def export_only(media: str) -> None:
     loc_path = cache / "locations.json"
     locs = read_json(loc_path) if loc_path.exists() else {}
     print("== export")
-    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs)
+    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs, extras=_extras(media, films))
+
+
+def _extras(media: str, films: list[dict]) -> dict | None:
+    """Where-to-watch data from `pipeline.extras`, when it has been fetched (None keeps old watch/ files)."""
+    from .extras import load_trimmed
+
+    xdir = config.cache_dir(media) / "extras"
+    if not xdir.exists() or next(xdir.glob("*.json"), None) is None:
+        return None  # never fetched, or a run that cached nothing: keep the published watch/ files
+    return load_trimmed(media, films)
 
 
 def run(media: str, limit: int | None, skip_fetch: bool) -> None:
@@ -59,7 +69,7 @@ def run(media: str, limit: int | None, skip_fetch: bool) -> None:
     loc_path = cache / "locations.json"
     locs = read_json(loc_path) if loc_path.exists() else {}
     print("== export")
-    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs)
+    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs, extras=_extras(media, films))
 
 
 def main() -> None:

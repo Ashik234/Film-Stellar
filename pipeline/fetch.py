@@ -61,8 +61,18 @@ def discover_ids(client: TmdbClient, adapter: MediaAdapter, params: dict, today:
     return ids[:limit] if limit is not None else ids
 
 
-def fetch_details(client: TmdbClient, adapter: MediaAdapter, ids: list[int], refresh: bool, workers: int = 16) -> Counter:
-    raw_dir = config.cache_dir(adapter.key) / "tmdb"
+def fetch_details(
+    client: TmdbClient,
+    adapter: MediaAdapter,
+    ids: list[int],
+    refresh: bool,
+    workers: int = 16,
+    subdir: str = "tmdb",
+    append: str = "credits,keywords",
+    transform: Callable[[dict], dict] | None = None,
+) -> Counter:
+    """Fetch detail responses into cache/<media>/<subdir>/<id>.json (optionally trimmed by `transform`)."""
+    raw_dir = config.cache_dir(adapter.key) / subdir
     raw_dir.mkdir(parents=True, exist_ok=True)
     stats: Counter = Counter()
     todo = [i for i in ids if refresh or not (raw_dir / f"{i}.json").exists()]
@@ -70,7 +80,7 @@ def fetch_details(client: TmdbClient, adapter: MediaAdapter, ids: list[int], ref
 
     def one(i: int) -> str:
         try:
-            raw = client.get(adapter.detail_path(i), append_to_response="credits,keywords")
+            raw = client.get(adapter.detail_path(i), append_to_response=append)
         except requests.HTTPError as e:
             if e.response is not None and e.response.status_code == 404:
                 return "missing"
@@ -79,7 +89,7 @@ def fetch_details(client: TmdbClient, adapter: MediaAdapter, ids: list[int], ref
         except RuntimeError as e:  # retries exhausted; a rerun will try again
             print(f"  failed {i}: {e}", flush=True)
             return "failed"
-        write_json_atomic(raw_dir / f"{i}.json", raw)
+        write_json_atomic(raw_dir / f"{i}.json", transform(raw) if transform else raw)
         return "fetched"
 
     pool = ThreadPoolExecutor(workers)
