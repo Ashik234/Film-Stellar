@@ -32,6 +32,7 @@ cp .env.example .env   # then set TMDB_API_KEY
 
 .venv/Scripts/python -m pipeline.build --media movie --limit 500   # quick sample
 .venv/Scripts/python -m pipeline.build --media movie               # full catalog
+.venv/Scripts/python -m pipeline.build --media movie --export-only # re-export from caches: no network, same map
 .venv/Scripts/python -m pytest
 ```
 

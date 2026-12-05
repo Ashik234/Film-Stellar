@@ -61,6 +61,28 @@ def test_normalise_movie_extracts_directors_and_top10_cast():
     assert film["poster"] == "/p.jpg" and film["language"] == "en"
 
 
+def test_normalise_movie_world_and_collection_fields():
+    raw = raw_movie(
+        origin_country=["US", "GB"],
+        production_countries=[{"iso_3166_1": "GB", "name": "United Kingdom"}, {"iso_3166_1": "US", "name": "United States of America"}],
+        original_language="ko",
+        spoken_languages=[{"iso_639_1": "en", "english_name": "English"}, {"iso_639_1": "ko", "english_name": "Korean"}],
+        belongs_to_collection={"id": 119, "name": "The Lord of the Rings Collection", "poster_path": "/x.jpg"},
+    )
+    film = MovieAdapter().normalise(raw)
+    assert film["country"] == "US"  # origin_country is TMDB's primary; production_countries is alphabetical
+    assert film["country_name"] == "United States of America"
+    assert film["language_name"] == "Korean"
+    assert film["collection"] == {"id": 119, "name": "The Lord of the Rings Collection"}
+
+
+def test_normalise_movie_world_fields_fall_back():
+    film = MovieAdapter().normalise(raw_movie(origin_country=[], production_countries=[{"iso_3166_1": "FR", "name": "France"}]))
+    assert (film["country"], film["country_name"]) == ("FR", "France")
+    bare = MovieAdapter().normalise(raw_movie(origin_country=None, production_countries=None, spoken_languages=None))
+    assert (bare["country"], bare["country_name"], bare["language_name"], bare["collection"]) == ("", "", "", None)
+
+
 def test_keep_rejects_short_standup_future_and_missing_year():
     a = MovieAdapter()
     today = date(2026, 12, 4)
@@ -132,3 +154,23 @@ def test_fetch_details_ctrl_c_cancels_queued_requests(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         fetch.fetch_details(client, MovieAdapter(), list(range(1, 200)), refresh=False, workers=1)
     assert client.calls < 20  # queued work was cancelled, not drained
+
+
+def test_renormalise_keeps_order_and_adds_new_fields(tmp_path, monkeypatch):
+    from pipeline import config, fetch
+
+    monkeypatch.setattr(config, "cache_dir", lambda media: tmp_path)
+    raw_dir = tmp_path / "tmdb"
+    a = raw_movie(id=11, vote_count=100, belongs_to_collection={"id": 5, "name": "Saga"})
+    b = raw_movie(id=22, vote_count=9000, origin_country=["KR"])
+    for r in (a, b):
+        pio.write_json_atomic(raw_dir / f"{r['id']}.json", r)
+    # cached order deliberately not votes order, and an entry whose raw file is gone
+    old = [{"id": 11, "title": "old"}, {"id": 33, "title": "gone"}, {"id": 22, "title": "old"}]
+    pio.write_json_atomic(tmp_path / "films.json", old)
+    films = fetch.renormalise("movie")
+    assert [f["id"] for f in films] == [11, 33, 22]
+    assert films[0]["collection"] == {"id": 5, "name": "Saga"}
+    assert films[2]["country"] == "KR"
+    assert films[1]["title"] == "gone" and films[1]["collection"] is None and films[1]["country"] == ""
+    assert json.loads((tmp_path / "films.json").read_text(encoding="utf-8")) == films

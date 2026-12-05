@@ -28,6 +28,11 @@ def fixture(n=30):
             "vote_average": 5 + (i % 10) * 0.4,
             "vote_count": 300 + i * 100,
             "popularity": 1.0,
+            "country": ["US", "KR", "FR"][i % 3] if i < 27 else "",
+            "country_name": ["United States", "South Korea", "France"][i % 3] if i < 27 else "",
+            "language": ["en", "ko", "fr"][i % 3],
+            "language_name": ["English", "Korean", "French"][i % 3],
+            "collection": {"id": 7, "name": "Saga"} if i in (12, 4, 8) else ({"id": 9, "name": "Lonely"} if i == 5 else None),
         })
     layout = {
         "xy": [[i * 10.0, 1000 - i * 10.0] for i in range(n)],
@@ -117,3 +122,57 @@ def test_export_fails_over_budget(tmp_path, monkeypatch):
     monkeypatch.setattr(ex, "MAP_GZ_BUDGET", 1)
     with pytest.raises(SystemExit):
         run_export(tmp_path)
+
+
+def test_world_columns_and_tables_roundtrip(tmp_path):
+    _, films = run_export(tmp_path)
+    m = json.loads((tmp_path / "map.json").read_text(encoding="utf-8"))
+    countries, languages = m["countries"], m["languages"]
+    assert {c["code"] for c in countries} == {"US", "KR", "FR"}
+    assert countries[0]["code"] == "US"  # 9 films each: most films first, ties by first appearance (votes order)
+    by_code = {c["code"]: c["name"] for c in countries}
+    assert by_code["KR"] == "South Korea"
+    for i, f in enumerate(films):
+        ci, li = m["films"]["country"][i], m["films"]["lang"][i]
+        assert (countries[ci]["code"] if ci >= 0 else "") == f["country"]
+        assert languages[li]["code"] == f["language"]
+    assert m["films"]["country"][28] == -1
+    assert {l["code"]: l["name"] for l in languages}["ko"] == "Korean"
+
+
+def test_world_tables_sorted_by_film_count():
+    films = [{"country": c, "country_name": c} for c in ["FR", "US", "US", "KR", "US", "KR"]]
+    table, col = ex.lookup_table(films, "country", "country_name")
+    assert [t["code"] for t in table] == ["US", "KR", "FR"]
+    assert col == [2, 0, 0, 1, 0, 1]
+
+
+def test_collections_keep_two_plus_films_ordered_by_year(tmp_path):
+    run_export(tmp_path)
+    cols = json.loads((tmp_path / "collections.json").read_text(encoding="utf-8"))
+    assert cols == [{"id": 7, "name": "Saga", "films": [4, 8, 12]}]  # "Lonely" has one film: dropped
+    d = json.loads((tmp_path / "details" / "12.json").read_text(encoding="utf-8"))
+    assert d["12"]["collection"] == 7
+    d = json.loads((tmp_path / "details" / "05.json").read_text(encoding="utf-8"))
+    assert d["5"]["collection"] is None  # single-film collection isn't linkable
+
+
+def test_graph_bin_layout(tmp_path):
+    films, layout, nb_idx, nb_sim, people, q = fixture()
+    ex.export("movie", films, layout, nb_idx, nb_sim, people, q, 0.01, out=tmp_path, built="2026-12-05T00:00:00Z")
+    b = (tmp_path / "graph.bin").read_bytes()
+    assert b[:4] == b"FSG1"
+    n, k = np.frombuffer(b[4:12], dtype="<u4")
+    assert (n, k) == (30, 20)
+    idx = np.frombuffer(b[12:12 + n * k * 2], dtype="<u2").reshape(n, k)
+    sim = np.frombuffer(b[12 + n * k * 2:], dtype=np.uint8).reshape(n, k)
+    assert len(b) == 12 + n * k * 3
+    assert (idx == nb_idx).all()
+    assert (sim == np.round(nb_sim.astype(np.float64) * 255)).all()
+    assert sim[0, 0] in (229, 230) and sim[0, -1] in (127, 128)
+
+
+def test_language_names_fall_back_for_codes_tmdb_never_names():
+    films = [{"language": "xx", "language_name": ""}, {"language": "lv", "language_name": ""}, {"language": "zz", "language_name": ""}]
+    table, _ = ex.lookup_table(films, "language", "language_name", ex.LANGUAGE_NAMES)
+    assert [t["name"] for t in table] == ["No language", "Latvian", "ZZ"]
