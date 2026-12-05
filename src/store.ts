@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Bounds, CameraState } from './map/camera';
-import type { Catalog } from './data/types';
+import type { Catalog, People } from './data/types';
 
 export type Mode = 'off' | 'director' | 'actor' | 'genre';
 
@@ -10,6 +10,7 @@ export type CameraRequest =
 
 interface State {
   catalog: Catalog | null;
+  people: People | null;
   hover: number;
   selected: number;
   mode: Mode;
@@ -17,6 +18,8 @@ interface State {
   picks: number[];
   cameraRequest: CameraRequest | null;
   setCatalog: (c: Catalog) => void;
+  setPeople: (p: People) => void;
+  setConstellation: (mode: Mode, selection: string | null) => void;
   setHover: (i: number) => void;
   select: (i: number) => void;
   flyTo: (i: number, zoom?: number) => void;
@@ -28,6 +31,7 @@ let seq = 0;
 
 export const useStore = create<State>((set, get) => ({
   catalog: null,
+  people: null,
   hover: -1,
   selected: -1,
   mode: 'off',
@@ -35,6 +39,8 @@ export const useStore = create<State>((set, get) => ({
   picks: [],
   cameraRequest: null,
   setCatalog: (catalog) => set({ catalog }),
+  setPeople: (people) => set({ people }),
+  setConstellation: (mode, selection) => set({ mode, selection: mode === 'off' ? null : selection }),
   setHover: (hover) => set({ hover }),
   select: (selected) => set({ selected }),
   flyTo: (i, zoom = 9) => {

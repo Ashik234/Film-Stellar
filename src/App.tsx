@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadCatalog } from './data/catalog';
 import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
+import { useHashSync } from './routing/useHashSync';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
 
@@ -10,6 +11,7 @@ if (import.meta.env.DEV) (window as unknown as { __fs: typeof useStore }).__fs =
 export default function App() {
   const cat = useStore((s) => s.catalog);
   const [error, setError] = useState<string | null>(null);
+  useHashSync();
 
   useEffect(() => {
     loadCatalog()
