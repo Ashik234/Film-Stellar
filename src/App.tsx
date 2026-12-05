@@ -4,6 +4,7 @@ import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
 import { FilmPanelContainer } from './panel/FilmPanelContainer';
 import { useHashSync } from './routing/useHashSync';
+import { SearchBox } from './search/SearchBox';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
 
@@ -36,6 +37,7 @@ export default function App() {
         <h1 className="wordmark">
           Film<span>stellar</span>
         </h1>
+        <SearchBox onPerson={(kind, id) => useStore.getState().setConstellation(kind, String(id))} />
       </header>
       <FilmPanelContainer />
       <Footer />
