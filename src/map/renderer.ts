@@ -66,6 +66,7 @@ export class Renderer {
   private con: ConstellationLayer | null = null;
   private highlights: Highlights | null = null;
   private mine: SkyRings | null = null;
+  private franchise: number[] | null = null;
   private member = new Uint8Array(0);
   /** Brightest stars per region: drawn live with their own twinkle phase, kept out of the cache. */
   private twinkler: Uint8Array;
@@ -115,11 +116,13 @@ export class Renderer {
   setLayer(name: 'constellation', data: ConstellationLayer | null): void;
   setLayer(name: 'highlights', data: Highlights | null): void;
   setLayer(name: 'mine', data: SkyRings | null): void;
+  setLayer(name: 'franchise', data: number[] | null): void;
   setLayer(
-    name: 'rays' | 'constellation' | 'highlights' | 'mine',
-    data: Rays | ConstellationLayer | Highlights | SkyRings | null,
+    name: 'rays' | 'constellation' | 'highlights' | 'mine' | 'franchise',
+    data: Rays | ConstellationLayer | Highlights | SkyRings | number[] | null,
   ): void {
     if (name === 'rays') this.rays = data as Rays | null;
+    else if (name === 'franchise') this.franchise = data as number[] | null;
     else if (name === 'mine') this.mine = data as SkyRings | null;
     else if (name === 'highlights') this.highlights = data as Highlights | null;
     else {
@@ -162,6 +165,8 @@ export class Renderer {
     this.drawConstellationLines(cam, fs);
     this.blitStarLayer(cam);
     this.drawTwinklers(cam, fs);
+    // Above the star field (under it, bright neighbours and the kindred rays swallow it), below members/labels.
+    this.drawFranchise(cam);
     this.drawMembers(cam);
     this.drawRegionLabels(cam); // above the stars so dense regions don't swallow them
     if (cam.zoom > 4) this.drawStarLabels(cam);
@@ -455,6 +460,36 @@ export class Renderer {
       ctx.fillText(starLabel(cat, i), x + 8, y - 6);
       placed++;
     }
+  }
+
+  /** The open film's collection joined in release order: a thin silver line with small joints. */
+  private drawFranchise(cam: Camera): void {
+    const f = this.franchise;
+    if (!f || f.length < 2) return;
+    const { ctx, cat } = this;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(214, 222, 236, 0.72)';
+    ctx.lineWidth = 1.3;
+    ctx.shadowColor = 'rgba(214, 222, 236, 0.6)';
+    ctx.shadowBlur = 4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    f.forEach((i, k) => {
+      const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(225, 231, 242, 0.8)';
+    ctx.lineWidth = 1;
+    for (const i of f) {
+      const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
+      ctx.beginPath();
+      ctx.arc(x, y, starRadius(cat.size[i], cam.zoom) + 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /** Watchlist rings: live overlay, so the cached star layer never changes with the watchlist. */

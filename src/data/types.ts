@@ -88,6 +88,8 @@ export interface FilmDetails {
   cast: CastRef[];
   neighbours: number[];
   sims: number[];
+  /** TMDB collection id when the collection has 2+ catalog films. */
+  collection?: number | null;
 }
 
 export interface PersonEntry {

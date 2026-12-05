@@ -137,6 +137,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
         renderer.setLayer('highlights', s.highlights);
         dirty = true;
       }
+      if (s.franchise !== prev.franchise) {
+        renderer.setLayer('franchise', s.franchise);
+        dirty = true;
+      }
       if (s.rays !== prev.rays) {
         renderer.setLayer('rays', s.rays);
         dirty = true;

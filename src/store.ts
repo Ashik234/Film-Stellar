@@ -35,6 +35,9 @@ interface State {
   setOnlyMine: (on: boolean) => void;
   cameraRequest: CameraRequest | null;
   rays: Rays | null;
+  /** The open film's collection, release order: drawn as a quiet silver line. */
+  franchise: number[] | null;
+  setFranchise: (f: number[] | null) => void;
   highlights: Highlights | null;
   setHighlights: (h: Highlights | null) => void;
   /** Constellation panel open (affects camera framing via insetsFor). */
@@ -66,6 +69,8 @@ export const useStore = create<State>((set, get) => ({
   setOnlyMine: (onlyMine) => set({ onlyMine }),
   cameraRequest: null,
   rays: null,
+  franchise: null,
+  setFranchise: (franchise) => set({ franchise }),
   highlights: null,
   setHighlights: (highlights) => set({ highlights }),
   conOpen: typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1000px)').matches,
