@@ -14,6 +14,9 @@ describe('providerLink', () => {
     expect(providerLink(3, 'Google Play Movies', film, tmdb).href).toBe(
       'https://play.google.com/store/search?q=Am%C3%A9lie%20%26%20Co&c=movies',
     );
+    expect(providerLink(2336, 'JioHotstar', film, tmdb).href).toBe(
+      'https://www.hotstar.com/in/explore?search_query=Am%C3%A9lie%20%26%20Co',
+    );
     expect(providerLink(192, 'YouTube', film, tmdb).href).toBe(
       'https://www.youtube.com/results?search_query=Am%C3%A9lie%20%26%20Co%202001%20movie',
     );

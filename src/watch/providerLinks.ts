@@ -26,6 +26,7 @@ const BY_ID: Record<number, Template> = {
   192: (_q, f) => `https://www.youtube.com/results?search_query=${enc(`${f.title} ${f.year} movie`)}`, // YouTube
   15: (q) => `https://www.hulu.com/search?q=${q}`, // Hulu
   11: (q) => `https://mubi.com/en/search/films?query=${q}`, // MUBI
+  2336: (q) => `https://www.hotstar.com/in/explore?search_query=${q}`, // JioHotstar (India)
 };
 
 export function providerLink(
