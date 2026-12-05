@@ -1,6 +1,6 @@
 # Filmstellar roadmap
 
-Status: Updates 1–2 shipped · Update 3 built (feat/update-3) · 2026-12-05
+Status: Updates 1–3 shipped · 2026-12-05
 
 v1 and the v1 polish are live at https://filmstellar.vercel.app/. This file lists the next updates. They ship **one at a time**, each as its own branch and pull request, and each gets its own short implementation plan when work starts (in `docs/superpowers/plans/`). Nothing here is built yet.
 
