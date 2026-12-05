@@ -16,6 +16,7 @@ import { useHashSync } from './routing/useHashSync';
 import { SearchBox } from './search/SearchBox';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
+import { Tour } from './tour/Tour';
 import { Sheet, useMediaQuery } from './ui/Sheet';
 
 if (import.meta.env.DEV) (window as unknown as { __fs: typeof useStore }).__fs = useStore;
@@ -33,6 +34,8 @@ export default function App() {
   const toggleDrawer = (d: 'filters' | 'watchlist' | 'taste') => setDrawer((cur) => (cur === d ? null : d));
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
+  // Captured before routing can rewrite it: the tour never shows to visitors who arrived on a deep link.
+  const [initialHash] = useState(() => window.location.hash);
   const conOpen = useStore((s) => s.conOpen);
   const setConOpen = (v: boolean | ((o: boolean) => boolean)) =>
     useStore.getState().setConOpen(typeof v === 'function' ? v(useStore.getState().conOpen) : v);
@@ -137,6 +140,7 @@ export default function App() {
       </Sheet>
       <FilmPanelContainer onPerson={onPerson} />
       <Footer />
+      {cat && <Tour initialHash={initialHash} />}
     </div>
   );
 }
