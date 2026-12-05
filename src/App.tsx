@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { clickStar, openConstellation } from './constellations/actions';
 import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
+import { FiltersBar } from './filters/FiltersBar';
+import { filtersActive } from './filters/predicate';
 import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
 import { FilmPanelContainer } from './panel/FilmPanelContainer';
@@ -17,6 +19,8 @@ export default function App() {
   const cat = useStore((s) => s.catalog);
   const selected = useStore((s) => s.selected);
   const mode = useStore((s) => s.mode);
+  const filters = useStore((s) => s.filters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
   const [conOpen, setConOpen] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
@@ -67,6 +71,15 @@ export default function App() {
         <div className="toolbar">
           <button
             type="button"
+            className={`tool ${filtersOpen ? 'on' : ''} ${filtersActive(filters) ? 'live' : ''}`}
+            aria-pressed={filtersOpen}
+            aria-label="Filters"
+            onClick={() => setFiltersOpen((o) => !o)}
+          >
+            <span aria-hidden="true">⚲</span> <span className="tool-label">Filters</span>
+          </button>
+          <button
+            type="button"
             className={`tool ${conOpen ? 'on' : ''} ${mode !== 'off' ? 'live' : ''}`}
             aria-pressed={conOpen}
             onClick={() => {
@@ -78,6 +91,7 @@ export default function App() {
           </button>
         </div>
       </header>
+      {filtersOpen && cat && <FiltersBar onClose={() => setFiltersOpen(false)} />}
       <Sheet open={conOpen && !!cat} side="left" label="Constellations" onClose={() => setConOpen(false)}>
         <ConstellationPanel />
       </Sheet>

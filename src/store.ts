@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { NO_INSETS, type Bounds, type CameraState, type Insets } from './map/camera';
 import type { Catalog, People } from './data/types';
+import { EMPTY_FILTERS, type Filters } from './filters/predicate';
 
 export type Mode = 'off' | 'director' | 'actor' | 'genre';
 
@@ -21,6 +22,8 @@ interface State {
   mode: Mode;
   selection: string | null;
   picks: number[];
+  filters: Filters;
+  setFilters: (f: Filters) => void;
   cameraRequest: CameraRequest | null;
   rays: Rays | null;
   /** Screen area covered by panels; camera moves frame content in the rest. */
@@ -47,6 +50,8 @@ export const useStore = create<State>((set, get) => ({
   mode: 'off',
   selection: null,
   picks: [],
+  filters: EMPTY_FILTERS,
+  setFilters: (filters) => set({ filters }),
   cameraRequest: null,
   rays: null,
   insets: NO_INSETS,

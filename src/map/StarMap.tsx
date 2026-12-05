@@ -6,6 +6,7 @@ import { Renderer } from './renderer';
 import { SpatialGrid } from './spatialGrid';
 import { Tooltip } from './Tooltip';
 import { currentConstellation, genreColor, GOLD } from '../constellations/current';
+import { visibility } from '../filters/predicate';
 
 function catalogBounds(cat: Catalog) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -92,22 +93,20 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
     const applyConstellation = () => {
       const st = useStore.getState();
       const c = currentConstellation(cat, st.people, st.mode, st.selection);
-      const vis = new Float32Array(cat.count).fill(1);
       if (c) {
-        vis.fill(0.2);
-        for (const i of c.members) vis[i] = 1;
         const genre = st.mode === 'genre' ? st.selection! : undefined;
         renderer.setLayer('constellation', { c, color: genre ? genreColor(cat, genre) : GOLD, genre });
       } else {
         renderer.setLayer('constellation', null);
       }
-      renderer.setVisibility(vis);
+      renderer.setVisibility(visibility(cat, st.filters, c));
       dirty = true;
     };
     applyConstellation();
 
     const unsub = useStore.subscribe((s, prev) => {
-      if (s.mode !== prev.mode || s.selection !== prev.selection || s.people !== prev.people) applyConstellation();
+      if (s.mode !== prev.mode || s.selection !== prev.selection || s.people !== prev.people || s.filters !== prev.filters)
+        applyConstellation();
       if (s.hover !== prev.hover || s.selected !== prev.selected) dirty = true;
       if (s.rays !== prev.rays) {
         renderer.setLayer('rays', s.rays);
