@@ -14,6 +14,15 @@ from .vectors import write_vectors_bin
 MAP_GZ_BUDGET = 1_000_000  # hard fail above this
 CHUNKS = 100
 
+# Hidden gems: high rating + low vote count, minus the kinds of film whose low-vote ratings are
+# fan-inflated rather than overlooked (concerts, music docs, stand-up, TV movies, brand-new releases).
+GEM_MIN_VOTES = 150
+GEM_MIN_AGE_YEARS = 2
+GEM_EXCLUDED_KEYWORDS = {
+    "concert film", "concert", "live performance", "music documentary", "stand-up comedy",
+    "stand up comedy", "comedy special", "k-pop", "boy band",
+}
+
 
 def _dump(obj) -> str:
     return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
@@ -29,6 +38,19 @@ def gem_thresholds(ratings_x10, votes) -> dict:
         "minRating": float(np.percentile(ratings_x10, 85, method="lower")) / 10,
         "maxVotes": int(np.percentile(votes, 35, method="lower")),
     }
+
+
+def gem_eligible(f: dict, build_year: int) -> bool:
+    g = set(f["genres"])
+    if "Music" in g and "Documentary" in g:
+        return False
+    if "TV Movie" in g:
+        return False
+    if any(k.lower() in GEM_EXCLUDED_KEYWORDS for k in f["keywords"]):
+        return False
+    if f["vote_count"] < GEM_MIN_VOTES:
+        return False
+    return (f["year"] or 0) <= build_year - GEM_MIN_AGE_YEARS
 
 
 def _norm(a: np.ndarray) -> np.ndarray:
@@ -72,9 +94,14 @@ def export(
         "genres": [sum(1 << gbit[g] for g in f["genres"]) for f in films],
         "rating": ratings.tolist(),
         "votes": votes.tolist(),
-        "poster": [f["poster"] for f in films],
         "director": [f["directors"][0]["name"] if f["directors"] else "" for f in films],
     }
+    gems = gem_thresholds(ratings, votes)
+    build_year = int(built[:4])
+    cols["gem"] = [
+        int(r >= round(gems["minRating"] * 10) and v <= gems["maxVotes"] and gem_eligible(f, build_year))
+        for f, r, v in zip(films, ratings.tolist(), votes.tolist())
+    ]
     map_json = {
         "v": 1,
         "media": media,
@@ -82,7 +109,7 @@ def export(
         "count": len(films),
         "genres": genres,
         "clusters": layout["clusters"],
-        "gems": gem_thresholds(ratings, votes),
+        "gems": gems,
         "films": cols,
     }
 
@@ -99,6 +126,7 @@ def export(
             "language": f["language"],
             "originalTitle": f["original_title"],
             "genres": f["genres"],
+            "poster": f["poster"],
             "directors": f["directors"],
             "cast": f["cast"],
             "neighbours": nb_idx[i].tolist(),
@@ -114,7 +142,7 @@ def export(
     write_vectors_bin(out / "vectors.bin", q, scale)
 
     report = _size_report(out)
-    print(f"gems: {map_json['gems']} -> {int(((ratings >= map_json['gems']['minRating'] * 10) & (votes <= map_json['gems']['maxVotes'])).sum())} films")
+    print(f"gems: {gems} + eligibility -> {sum(cols['gem'])} films")
     if report["map.json"][1] > MAP_GZ_BUDGET:
         raise SystemExit(f"map.json is {report['map.json'][1]} bytes gzipped; budget {MAP_GZ_BUDGET}")
     return report

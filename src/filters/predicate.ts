@@ -19,7 +19,7 @@ export const DIM_FILTER = 0.08;
 export const filtersActive = (f: Filters) => f.genres.length > 0 || f.minRating > 0 || f.decades.length > 0 || f.gems;
 
 export function isGem(cat: Catalog, i: number): boolean {
-  return cat.rating[i] >= Math.round(cat.gems.minRating * 10) && cat.votes[i] <= cat.gems.maxVotes;
+  return cat.gem[i] === 1;
 }
 
 export function matches(f: Filters, cat: Catalog, i: number): boolean {

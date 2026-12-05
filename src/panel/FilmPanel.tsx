@@ -51,7 +51,7 @@ function Names({
 export function FilmPanel({ cat, index: i, details, people, onPerson, onFilm, onClose, actions, extra }: FilmPanelProps) {
   const knownDirectors = useMemo(() => new Set(people?.directors.map((p) => p.id)), [people]);
   const knownActors = useMemo(() => new Set(people?.actors.map((p) => p.id)), [people]);
-  const poster = posterUrl(cat.poster[i]);
+  const poster = details ? posterUrl(details.poster) : '';
   const runtime = details ? fmtRuntime(details.runtime) : '';
 
   return (
@@ -60,7 +60,9 @@ export function FilmPanel({ cat, index: i, details, people, onPerson, onFilm, on
         ×
       </button>
       <div className="film-head">
-        {poster ? (
+        {!details ? (
+          <div className="film-poster" aria-hidden="true" />
+        ) : poster ? (
           <img className="film-poster" src={poster} alt={`${cat.title[i]} poster`} loading="lazy" />
         ) : (
           <div className="film-poster poster-ph" data-testid="poster-placeholder" aria-hidden="true">

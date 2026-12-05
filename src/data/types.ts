@@ -23,8 +23,9 @@ export interface MapJson {
     genres: number[];
     rating: number[];
     votes: number[];
-    poster: string[];
     director: string[];
+    /** 1 = hidden gem (pipeline-computed: thresholds + eligibility). */
+    gem?: number[];
   };
 }
 
@@ -44,8 +45,8 @@ export interface Catalog {
   genreMask: Uint32Array;
   rating: Uint8Array;
   votes: Int32Array;
-  poster: string[];
   director: string[];
+  gem: Uint8Array;
   byTmdbId: Map<number, number>;
 }
 
@@ -65,6 +66,7 @@ export interface FilmDetails {
   language: string;
   originalTitle: string;
   genres: string[];
+  poster: string;
   directors: PersonRef[];
   cast: CastRef[];
   neighbours: number[];

@@ -21,8 +21,8 @@ export function parseCatalog(j: MapJson): Catalog {
     genreMask: Uint32Array.from(f.genres),
     rating: Uint8Array.from(f.rating),
     votes: Int32Array.from(f.votes),
-    poster: f.poster,
     director: f.director,
+    gem: f.gem ? Uint8Array.from(f.gem) : new Uint8Array(j.count),
     byTmdbId,
   };
 }

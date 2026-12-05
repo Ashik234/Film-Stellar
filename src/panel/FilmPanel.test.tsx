@@ -13,12 +13,12 @@ const cat = parseCatalog({
   films: {
     id: [550, 807, 1422], title: ['Fight Club', 'Se7en', 'The Departed'], year: [1999, 1995, 2006],
     x: [0, 1, 2], y: [0, 1, 2], cluster: [0, 0, 0], size: [1, 1, 1], genres: [3, 2, 1],
-    rating: [84, 84, 82], votes: [1, 1, 1], poster: ['', '/se7en.jpg', ''], director: ['David Fincher', 'David Fincher', ''],
+    rating: [84, 84, 82], votes: [1, 1, 1], director: ['David Fincher', 'David Fincher', ''],
   },
 } as MapJson);
 
 const details: FilmDetails = {
-  tmdbId: 550, overview: 'An insomniac office worker…', runtime: 139, language: 'en', originalTitle: 'Fight Club', genres: ['Drama'],
+  tmdbId: 550, overview: 'An insomniac office worker…', runtime: 139, language: 'en', originalTitle: 'Fight Club', genres: ['Drama'], poster: '',
   directors: [{ id: 7467, name: 'David Fincher' }],
   cast: [
     { id: 819, name: 'Edward Norton', order: 0 },
@@ -44,7 +44,7 @@ describe('FilmPanel', () => {
   });
 
   it('renders the poster when there is one', () => {
-    render(<FilmPanel {...props} index={1} details={{ ...details, tmdbId: 807 }} />);
+    render(<FilmPanel {...props} index={1} details={{ ...details, tmdbId: 807, poster: '/se7en.jpg' }} />);
     const img = screen.getByRole('img', { name: /poster/i }) as HTMLImageElement;
     expect(img.src).toContain('/w342/se7en.jpg');
   });

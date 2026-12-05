@@ -10,8 +10,8 @@ const cat = parseCatalog({
   films: {
     id: [1, 2, 3, 4], title: ['A', 'B', 'C', 'D'], year: [1999, 2003, 1971, 2020],
     x: [0, 0, 0, 0], y: [0, 0, 0, 0], cluster: [0, 0, 0, 0], size: [0, 0, 0, 0],
-    genres: [0b001, 0b010, 0b110, 0b100], rating: [65, 81, 78, 90], votes: [5000, 800, 900, 901],
-    poster: ['', '', '', ''], director: ['', '', '', ''],
+    genres: [0b001, 0b010, 0b110, 0b100], rating: [65, 81, 78, 90], votes: [5000, 800, 900, 901], gem: [0, 1, 0, 1],
+    director: ['', '', '', ''],
   },
 } as MapJson);
 const all = [0, 1, 2, 3];
@@ -35,9 +35,9 @@ describe('filters', () => {
     expect(all.filter((i) => matches({ ...EMPTY_FILTERS, decades: [1970, 2020] }, cat, i))).toEqual([2, 3]);
   });
 
-  it('gems flag uses the meta thresholds (rating ≥ minRating, votes ≤ maxVotes)', () => {
-    expect(all.filter((i) => isGem(cat, i))).toEqual([1, 2]);
-    expect(all.filter((i) => matches({ ...EMPTY_FILTERS, gems: true }, cat, i))).toEqual([1, 2]);
+  it('gems flag uses the per-film gem column computed by the pipeline', () => {
+    expect(all.filter((i) => isGem(cat, i))).toEqual([1, 3]); // flag wins: 3 is over maxVotes, 2 is ineligible
+    expect(all.filter((i) => matches({ ...EMPTY_FILTERS, gems: true }, cat, i))).toEqual([1, 3]);
   });
 
   it('visibility combines constellation and filter by taking the minimum', () => {

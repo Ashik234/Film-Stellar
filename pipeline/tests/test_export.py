@@ -43,6 +43,7 @@ def fixture(n=30):
 
 def run_export(tmp_path, **kw):
     films, layout, nb_idx, nb_sim, people, q = fixture()
+    kw.setdefault("built", "2026-12-05T00:00:00Z")
     return ex.export("movie", films, layout, nb_idx, nb_sim, people, q, 0.01, out=tmp_path, **kw), films
 
 
@@ -55,13 +56,17 @@ def test_export_schema_roundtrip(tmp_path):
     for i, f in enumerate(films):
         decoded = [g for b, g in enumerate(m["genres"]) if m["films"]["genres"][i] >> b & 1]
         assert sorted(decoded) == sorted(f["genres"])
-    assert m["films"]["rating"][0] == 50 and m["films"]["poster"][0] == ""
+    assert m["films"]["rating"][0] == 50
+    assert "poster" not in m["films"]  # posters live in details (keeps first paint small)
     assert m["films"]["director"][1] == "Dee" and m["films"]["director"][0] == ""
     assert all(0 <= s <= 1 for s in m["films"]["size"])
     d0 = json.loads((tmp_path / "details" / "00.json").read_text(encoding="utf-8"))
     assert list(d0) == ["0"]
     assert d0["0"]["tmdbId"] == 1000 and len(d0["0"]["neighbours"]) == 20
     assert d0["0"]["genres"] == films[0]["genres"]  # TMDB order, not alphabetical
+    assert d0["0"]["poster"] == ""
+    d1 = json.loads((tmp_path / "details" / "01.json").read_text(encoding="utf-8"))
+    assert d1["1"]["poster"] == "/p1.jpg"
     assert all(0 <= j < 30 for j in d0["0"]["neighbours"])
     assert (tmp_path / "vectors.bin").exists()
     assert json.loads((tmp_path / "people.json").read_text())["directors"][0]["name"] == "Dee"
@@ -71,6 +76,36 @@ def test_export_schema_roundtrip(tmp_path):
 def test_gem_thresholds_are_percentiles():
     g = ex.gem_thresholds(list(range(1, 101)), list(range(1, 101)))
     assert g == {"minRating": 8.5, "maxVotes": 35}
+
+
+def gem_film(**over):
+    base = {"genres": ["Drama"], "keywords": [], "year": 1990, "vote_count": 300}
+    base.update(over)
+    return base
+
+
+def test_gem_eligible_rules():
+    assert ex.gem_eligible(gem_film(), build_year=2026)
+    assert not ex.gem_eligible(gem_film(vote_count=120), build_year=2026)  # too few votes to trust the rating
+    assert not ex.gem_eligible(gem_film(year=2025), build_year=2026)  # too new, rating not settled
+    assert not ex.gem_eligible(gem_film(genres=["Music", "Documentary"]), build_year=2026)  # concert film
+    assert not ex.gem_eligible(gem_film(keywords=["Concert Film"]), build_year=2026)
+    assert not ex.gem_eligible(gem_film(keywords=["stand-up comedy"]), build_year=2026)
+    assert not ex.gem_eligible(gem_film(genres=["TV Movie", "Drama"]), build_year=2026)
+
+
+def test_gem_column_combines_thresholds_and_eligibility(tmp_path):
+    _, films = run_export(tmp_path)
+    m = json.loads((tmp_path / "map.json").read_text(encoding="utf-8"))
+    g = m["gems"]
+    for i, f in enumerate(films):
+        expect = (
+            round(f["vote_average"] * 10) >= round(g["minRating"] * 10)
+            and f["vote_count"] <= g["maxVotes"]
+            and ex.gem_eligible(f, build_year=2026)
+        )
+        assert m["films"]["gem"][i] == int(expect)
+    assert sum(m["films"]["gem"]) > 0
 
 
 def test_size_is_mostly_votes():

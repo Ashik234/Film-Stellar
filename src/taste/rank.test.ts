@@ -35,7 +35,7 @@ function fixture(n = 500, rating: (i: number) => number = (i) => (i % 3 === 0 ? 
       year: Array(n).fill(2000), x: Array.from({ length: n }, (_, i) => i), y: Array(n).fill(0),
       cluster: Array(n).fill(0), size: Array(n).fill(0), genres: Array(n).fill(0),
       rating: Array.from({ length: n }, (_, i) => rating(i)), votes: Array(n).fill(1000),
-      poster: Array(n).fill(''), director: Array(n).fill(''),
+      director: Array(n).fill(''),
     },
   } as MapJson);
   const ranked = Int32Array.from({ length: n - 1 }, (_, k) => k + 1); // film 0 is the pick

@@ -10,7 +10,7 @@ const cat = parseCatalog({
   films: {
     id: titles.map((_, i) => i + 1), title: titles, year: titles.map(() => 2000), x: titles.map(() => 0), y: titles.map(() => 0),
     cluster: titles.map(() => 0), size: titles.map(() => 0), genres: titles.map(() => 0), rating: titles.map(() => 80),
-    votes, poster: titles.map(() => ''), director: titles.map(() => ''),
+    votes, director: titles.map(() => ''),
   },
 } as MapJson);
 const people: People = {

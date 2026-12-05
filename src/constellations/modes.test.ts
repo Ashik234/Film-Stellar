@@ -15,7 +15,7 @@ const cat = parseCatalog({
     y: Array.from({ length: n }, (_, i) => (i * 91) % 1000),
     cluster: Array(n).fill(0), size: Array(n).fill(0.5),
     genres: Array.from({ length: n }, (_, i) => (i % 2 === 0 ? 3 : 1)),
-    rating: Array(n).fill(70), votes: Array.from({ length: n }, (_, i) => 100000 - i), poster: Array(n).fill(''), director: Array(n).fill(''),
+    rating: Array(n).fill(70), votes: Array.from({ length: n }, (_, i) => 100000 - i), director: Array(n).fill(''),
   },
 } as MapJson);
 
@@ -29,7 +29,7 @@ const people: People = {
 const ctx: ModeCtx = { cat, people };
 
 const det = (over: Partial<FilmDetails>): FilmDetails => ({
-  tmdbId: 1, overview: '', runtime: 90, language: 'en', originalTitle: '', directors: [], cast: [], genres: [],
+  tmdbId: 1, overview: '', runtime: 90, language: 'en', originalTitle: '', directors: [], cast: [], genres: [], poster: '',
   neighbours: [], sims: [], ...over,
 });
 

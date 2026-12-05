@@ -21,7 +21,6 @@ const json: MapJson = {
     genres: [1, 3],
     rating: [82, 84],
     votes: [25000, 30000],
-    poster: ['/a.jpg', ''],
     director: ['Lana Wachowski', 'David Fincher'],
   },
 };
@@ -37,6 +36,8 @@ describe('parseCatalog', () => {
     expect(c.byTmdbId.get(550)).toBe(1);
     expect(c.byTmdbId.get(999)).toBeUndefined();
     expect(c.gems.maxVotes).toBe(900);
+    expect('poster' in c).toBe(false);
+    expect(Array.from(c.gem)).toEqual([0, 0]); // absent column → no gems
   });
 });
 

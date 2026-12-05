@@ -8,7 +8,7 @@ const cat = parseCatalog({
   gems: { minRating: 8, maxVotes: 100 },
   films: {
     id: [603, 550], title: ['The Matrix', 'Fight Club'], year: [1999, 1999], x: [0, 1], y: [0, 1],
-    cluster: [0, 0], size: [1, 1], genres: [3, 1], rating: [80, 80], votes: [1, 1], poster: ['', ''], director: ['', ''],
+    cluster: [0, 0], size: [1, 1], genres: [3, 1], rating: [80, 80], votes: [1, 1], director: ['', ''],
   },
 } as MapJson);
 const people: People = {

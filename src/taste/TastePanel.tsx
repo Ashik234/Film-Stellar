@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { loadVectors } from '../data/lazy';
+import { getDetails, loadVectors } from '../data/lazy';
 import type { Vectors } from '../data/types';
 import { posterUrl } from '../data/util';
 import { useWatchlist } from '../storage/watchlist';
@@ -15,6 +15,15 @@ export function TastePanel({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState(false);
   const [shown, setShown] = useState<Set<number>>(new Set());
   const [pair, setPair] = useState<Pair>({ confident: null, wildcard: null });
+  const [posters, setPosters] = useState<Record<number, string>>({});
+
+  // Posters live in the lazily loaded details chunks.
+  useEffect(() => {
+    for (const i of [pair.confident, pair.wildcard]) {
+      if (i === null || i in posters) continue;
+      getDetails(i).then((d) => setPosters((p) => ({ ...p, [i]: d.poster })), () => setPosters((p) => ({ ...p, [i]: '' })));
+    }
+  }, [pair, posters]);
 
   useEffect(() => {
     loadVectors().then(setVecs, () => setError(true));
@@ -85,8 +94,8 @@ export function TastePanel({ onClose }: { onClose: () => void }) {
         <p className="muted">{blurb}</p>
       ) : (
         <button type="button" className="taste-card-body" onClick={() => open(i)}>
-          {cat.poster[i] ? (
-            <img src={posterUrl(cat.poster[i], 'w185')} alt={`${cat.title[i]} poster`} loading="lazy" />
+          {posters[i] ? (
+            <img src={posterUrl(posters[i], 'w185')} alt={`${cat.title[i]} poster`} loading="lazy" />
           ) : (
             <div className="poster-ph taste-ph" aria-hidden="true">
               {cat.title[i].slice(0, 1)}
