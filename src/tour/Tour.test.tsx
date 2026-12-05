@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { useStore } from '../store';
 import { Tour } from './Tour';
-import { shouldShowTour, TOUR_KEY } from './tourState';
+import { shouldShowTour, STEPS, TOUR_KEY, TOUR_VERSION } from './tourState';
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -13,16 +13,30 @@ afterEach(() => {
 });
 
 describe('first-visit tour', () => {
-  it('shows step 1 on a plain first visit and walks through all three steps', () => {
+  it('shows step 1 on a plain first visit and walks through every step', () => {
     render(<Tour initialHash="" />);
     expect(screen.getByRole('dialog', { name: /tour/i, description: /Every star is a film/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(/Click a director or actor/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText(/Taste picks/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    STEPS.forEach((step, k) => {
+      expect(screen.getByText(step.text)).toBeTruthy();
+      expect(screen.getByText(`${k + 1} / ${STEPS.length}`)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: k === STEPS.length - 1 ? 'Done' : 'Next' }));
+    });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(localStorage.getItem(TOUR_KEY)).toBe('true');
+    expect(localStorage.getItem(TOUR_KEY)).toBe(String(TOUR_VERSION));
+  });
+
+  it('covers the newer features too', () => {
+    const all = STEPS.map((st) => st.text).join(' ');
+    for (const word of ['Surprise', 'Filters', 'world cinema', 'Watchlist', 'where to watch', 'journey']) {
+      expect(all.toLowerCase()).toContain(word.toLowerCase());
+    }
+  });
+
+  it('a visitor who finished the old three-step tour sees the new one once', () => {
+    localStorage.setItem(TOUR_KEY, 'true');
+    expect(shouldShowTour('')).toBe(true);
+    localStorage.setItem(TOUR_KEY, String(TOUR_VERSION));
+    expect(shouldShowTour('')).toBe(false);
   });
 
   it('steps aside for good once the visitor opens a film', () => {
@@ -30,7 +44,7 @@ describe('first-visit tour', () => {
     render(<Tour initialHash="" />);
     act(() => useStore.setState({ selected: 3 }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(localStorage.getItem(TOUR_KEY)).toBe('true');
+    expect(localStorage.getItem(TOUR_KEY)).toBe(String(TOUR_VERSION));
     useStore.setState({ selected: -1 });
   });
 
@@ -47,7 +61,7 @@ describe('first-visit tour', () => {
     render(<Tour initialHash="" />);
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(localStorage.getItem(TOUR_KEY)).toBe('true');
+    expect(localStorage.getItem(TOUR_KEY)).toBe(String(TOUR_VERSION));
   });
 
   it('is never shown on a deep link', () => {
