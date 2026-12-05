@@ -42,4 +42,12 @@ describe('route applier', () => {
     expect(useStore.getState().mode).toBe('director');
     expect(useStore.getState().selection).toBe('7');
   });
+
+  it('a hash change to a constellation closes the open film, so the URL is not overwritten', () => {
+    useStore.setState({ people, selected: 1 });
+    const apply = createRouteApplier(cat, () => '#/genre/drama');
+    apply('hash');
+    expect(useStore.getState().selected).toBe(-1);
+    expect(useStore.getState().mode).toBe('genre');
+  });
 });

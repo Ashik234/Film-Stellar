@@ -5,6 +5,8 @@ import { Camera, type CameraState } from './camera';
 import { Renderer } from './renderer';
 import { SpatialGrid } from './spatialGrid';
 import { Tooltip } from './Tooltip';
+import { Gesture } from './gesture';
+import { insetsFor } from './insets';
 import { currentConstellation, genreColor, GOLD } from '../constellations/current';
 import { visibility } from '../filters/predicate';
 
@@ -118,14 +120,19 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       }
       const req = s.cameraRequest;
       if (!req || req === prev.cameraRequest) return;
-      const to =
-        req.kind === 'point' ? cam.pointAt(req.cx, req.cy, req.zoom, s.insets) : cam.fit(req.bounds, 100, s.insets);
+      const insets = insetsFor({
+        wide: window.matchMedia('(min-width: 720px)').matches,
+        conOpen: s.conOpen,
+        filmOpen: s.selected >= 0,
+        vh: window.innerHeight,
+      });
+      const to = req.kind === 'point' ? cam.pointAt(req.cx, req.cy, req.zoom, insets) : cam.fit(req.bounds, 100, insets);
       velocity = { x: 0, y: 0 };
       tween = { from: { cx: cam.cx, cy: cam.cy, zoom: cam.zoom }, to, start: performance.now() };
     });
 
     // ---- input
-    let down: { x: number; y: number; moved: boolean } | null = null;
+    const gesture = new Gesture();
     let pinchDist = 0;
     let lastMove = { t: 0 };
 
@@ -149,7 +156,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
         const ty = y + 14 > cam.height - 90 ? y - 84 : y + 14;
         tip.style.transform = `translate(${tx}px, ${ty}px)`;
       }
-      canvas.style.cursor = i >= 0 ? 'pointer' : down ? 'grabbing' : 'grab';
+      canvas.style.cursor = i >= 0 ? 'pointer' : pointers.size ? 'grabbing' : 'grab';
     };
 
     const onDown = (e: PointerEvent) => {
@@ -162,11 +169,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       pointers.set(e.pointerId, p);
       velocity = { x: 0, y: 0 };
       tween = null;
-      if (pointers.size === 1) down = { ...p, moved: false };
+      gesture.down(e.pointerId, p.x, p.y);
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
-        if (down) down.moved = true;
       }
       lastMove = { t: performance.now() };
     };
@@ -188,8 +194,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       }
       const dx = p.x - prev.x;
       const dy = p.y - prev.y;
-      if (down && Math.hypot(p.x - down.x, p.y - down.y) > 5) down.moved = true;
-      if (down?.moved) {
+      if (gesture.move(e.pointerId, p.x, p.y)) {
         cam.panBy(dx, dy);
         const now = performance.now();
         const dt = Math.max(1, now - lastMove.t);
@@ -203,9 +208,15 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       const p = local(e);
       pointers.delete(e.pointerId);
       if (pointers.size < 2) pinchDist = 0;
-      if (down && !down.moved && pointers.size === 0) clickRef.current(hitTest(p.x, p.y));
+      if (gesture.up(e.pointerId)) clickRef.current(hitTest(p.x, p.y));
       if (performance.now() - lastMove.t > 80) velocity = { x: 0, y: 0 };
-      if (pointers.size === 0) down = null;
+    };
+    const onCancel = (e: PointerEvent) => {
+      // The browser took the gesture (scroll, system UI): never treat it as a click.
+      gesture.cancel(e.pointerId);
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchDist = 0;
+      velocity = { x: 0, y: 0 };
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -221,7 +232,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
+    canvas.addEventListener('pointercancel', onCancel);
     canvas.addEventListener('pointerleave', onLeave);
     canvas.addEventListener('wheel', onWheel, { passive: false });
 
@@ -232,7 +243,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
+      canvas.removeEventListener('pointercancel', onCancel);
       canvas.removeEventListener('pointerleave', onLeave);
       canvas.removeEventListener('wheel', onWheel);
     };

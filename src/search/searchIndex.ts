@@ -6,7 +6,8 @@ export type Result =
   | { kind: 'director' | 'actor'; personId: number; name: string; count: number };
 
 interface Item {
-  title?: string;
+  /** Films: "Title Year", so "heat 1995" finds the right Heat. */
+  label?: string;
   name?: string;
   result: Result;
   weight: number; // tie-breaker: votes for films, film count × 1000 for people
@@ -19,7 +20,7 @@ export interface SearchIndex {
 export function buildSearchIndex(cat: Catalog, people?: People | null): SearchIndex {
   const items: Item[] = [];
   for (let i = 0; i < cat.count; i++) {
-    items.push({ title: cat.title[i], result: { kind: 'film', index: i }, weight: cat.votes[i] });
+    items.push({ label: `${cat.title[i]} ${cat.year[i]}`, result: { kind: 'film', index: i }, weight: cat.votes[i] });
   }
   if (people) {
     for (const [kind, list] of [['director', people.directors], ['actor', people.actors]] as const) {
@@ -32,7 +33,7 @@ export function buildSearchIndex(cat: Catalog, people?: People | null): SearchIn
       }
     }
   }
-  const fuse = new Fuse(items, { keys: ['title', 'name'], threshold: 0.3, ignoreLocation: true, includeScore: true });
+  const fuse = new Fuse(items, { keys: ['label', 'name'], threshold: 0.3, ignoreLocation: true, includeScore: true });
 
   return {
     search(q, limit = 8) {

@@ -22,7 +22,10 @@ export function createRouteApplier(cat: Catalog, getHash: () => string): (phase:
       st.select(r.select);
       st.flyTo(r.select);
     }
-    if (r.mode && r.selection && (r.mode !== st.mode || r.selection !== st.selection)) openConstellation(r.mode, r.selection);
+    if (r.mode && r.selection) {
+      if (st.selected >= 0) st.select(-1); // otherwise the open film's route would overwrite this link
+      if (r.mode !== st.mode || r.selection !== st.selection) openConstellation(r.mode, r.selection);
+    }
   };
 }
 

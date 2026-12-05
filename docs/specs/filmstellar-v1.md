@@ -122,7 +122,7 @@ Films are referenced by **map index**, not TMDB id, everywhere except URLs and o
 - **Hit-testing and redraws**
   - Hit-testing uses a uniform grid spatial hash in world space with the nearest star within a pixel radius.
   - Frames redraw only when something is dirty or an animation is active (twinkle at a low rate, constellation dash crawl, camera tweens).
-- **Interaction:** hovering shows a tooltip with title, year, rating and a w92 poster. A click opens the film panel; in a constellation mode it switches the constellation (see below).
+- **Interaction:** hovering shows a tooltip with title, year, director, rating and genres; after about 250 ms of resting on a star, the w92 poster appears (it comes from the lazily loaded details chunk, so quick sweeps load nothing). A click opens the film panel; in a constellation mode it switches the constellation (see below).
 
 ### Film panel
 - Contents:
@@ -205,7 +205,7 @@ The feel of the map and the constellation panel follows **tab A of `docs/referen
   - Faint dust stars (`#cfd6ff`) twinkle gently.
 - **Stars:**
   - Each star is a small core plus a radial glow of about 5× its radius, tinted by its region's hue (one muted hue per cluster).
-  - Each star has its own slow twinkle phase.
+  - About 300 of the brightest stars, spread evenly across regions, twinkle, each with its own slow phase. The rest are static so they can be rendered once into a cached layer, which keeps the map at 60 fps (decided 2026-12-05).
   - The hovered star gets a thin white ring.
 - **Active constellation:**
   - Member stars grow (about 1.6×) and turn warm pale gold (`#ffe2a0`). Other stars drop to about 18–20% opacity.
@@ -218,7 +218,7 @@ The feel of the map and the constellation panel follows **tab A of `docs/referen
   - A one-line hint follows: career wording for person modes, and "crossover films pull lines between regions" for Genre.
   - Below that is a scrollable list of names with right-aligned counts (the active name has a gold border), then the filmography as `year · title` lines.
   - v1 adds a search box above the list. The mockup's Cinematographer and Composer chips are left out of v1.
-- **Tooltip:** a dark rounded card with the title and year, the director and the genres. The mockup's palette swatch is left out (that belongs to tab B).
+- **Tooltip:** a dark rounded card with the title and year, the director and the genres, plus the small poster after a short hover. The mockup's palette swatch is left out (that belongs to tab B).
 - **Gold** is reserved for active constellations, selection and primary UI.
 - **Type:**
   - Wordmark: Cormorant Garamond (serif), "Film" in ivory and "stellar" in gold.

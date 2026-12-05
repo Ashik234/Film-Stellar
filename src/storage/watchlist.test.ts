@@ -37,3 +37,14 @@ describe('watchlist', () => {
     expect(sanitizeWatchlist(null)).toEqual({});
   });
 });
+
+describe('watchedKey', () => {
+  it('changes only when the Watched set changes', async () => {
+    const { watchedKey } = await import('./watchlist');
+    const base = watchedKey({ 1: 'watched', 2: 'plan' });
+    expect(watchedKey({ 1: 'watched', 2: 'plan', 3: 'plan' })).toBe(base);
+    expect(watchedKey({ 1: 'watched', 2: 'watching' })).toBe(base);
+    expect(watchedKey({ 1: 'watched', 2: 'watched' })).not.toBe(base);
+    expect(watchedKey({ 2: 'plan' })).not.toBe(base);
+  });
+});

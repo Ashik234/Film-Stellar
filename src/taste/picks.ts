@@ -13,6 +13,8 @@ interface PicksState {
   add: (tmdbId: number) => boolean;
   remove: (tmdbId: number) => void;
   move: (tmdbId: number, delta: -1 | 1) => void;
+  /** Drop picks the current catalog no longer has (after a data rebuild). */
+  prune: (valid: (tmdbId: number) => boolean) => void;
 }
 
 const save = (ids: number[]) => writeJSON(PICKS_KEY, ids);
@@ -30,6 +32,13 @@ export const usePicks = create<PicksState>((set, get) => ({
   },
   remove: (id) => {
     const next = get().ids.filter((x) => x !== id);
+    set({ ids: next });
+    save(next);
+  },
+  prune: (valid) => {
+    const ids = get().ids;
+    const next = ids.filter(valid);
+    if (next.length === ids.length) return;
     set({ ids: next });
     save(next);
   },

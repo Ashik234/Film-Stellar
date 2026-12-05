@@ -2,6 +2,10 @@
 
 An interactive star map of cinema. Every film is a star; similar films sit close together; pick a director, actor or genre and a constellation joins their films across the sky.
 
+**Live:** https://filmstellar.vercel.app/
+
+About 12.7k films, laid out by what they're about and who made them. Try a director's constellation (for example [Denis Villeneuve](https://filmstellar.vercel.app/#/director/137427)), a genre ([Horror](https://filmstellar.vercel.app/#/genre/horror)), or open a film ([Inception](https://filmstellar.vercel.app/#/film/27205)) to see its kindred films and filming locations.
+
 - Spec: [docs/specs/filmstellar-v1.md](docs/specs/filmstellar-v1.md)
 - Plan: [docs/superpowers/plans/2026-12-04-filmstellar-v1.md](docs/superpowers/plans/2026-12-04-filmstellar-v1.md)
 

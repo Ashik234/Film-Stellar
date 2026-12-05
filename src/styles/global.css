@@ -297,3 +297,5 @@ button { font: inherit; color: inherit; }
   .badge { margin-left: 4px; }
   .filters { top: 112px; max-height: calc(100vh - 124px); }
 }
+.tip-row { display: flex; gap: 10px; align-items: flex-start; }
+.tip-poster { width: 46px; height: 69px; object-fit: cover; border-radius: 4px; flex: none; background: #151826; }
