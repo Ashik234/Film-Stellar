@@ -64,6 +64,7 @@ describe('journey routes', () => {
     expect(resolveRoute({ kind: 'journey', from: 603, to: 550 }, cat)).toEqual({ journey: { from: 0, to: 1 } });
     expect(resolveRoute({ kind: 'journey', from: 603, to: 999 }, cat)).toBeNull();
     expect(resolveRoute({ kind: 'journey', from: 999, to: 550 }, cat)).toBeNull();
+    expect(resolveRoute({ kind: 'journey', from: 603, to: 603 }, cat)).toBeNull(); // nowhere to travel
   });
 
   it('an active journey owns the URL, even with a stop open in the film panel', () => {

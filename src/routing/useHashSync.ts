@@ -21,7 +21,8 @@ export function createRouteApplier(cat: Catalog, getHash: () => string): (phase:
     applied = hash;
     if (r.journey) {
       const j = st.journey;
-      if (!j || j.from !== r.journey.from || j.to !== r.journey.to) void startJourney(r.journey.from, r.journey.to);
+      if (!j || j.from !== r.journey.from || j.to !== r.journey.to || j.status === 'error')
+        void startJourney(r.journey.from, r.journey.to);
       return;
     }
     if (st.journey) clearJourney(); // the link moved on from the journey

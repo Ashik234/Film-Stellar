@@ -62,7 +62,7 @@ export function resolveRoute(r: Route, cat: Catalog, people?: People | null): Re
     case 'journey': {
       const from = cat.byTmdbId.get(r.from);
       const to = cat.byTmdbId.get(r.to);
-      return from === undefined || to === undefined ? null : { journey: { from, to } };
+      return from === undefined || to === undefined || from === to ? null : { journey: { from, to } };
     }
     case 'genre': {
       const g = cat.genres.find((name) => slugify(name) === r.slug);
