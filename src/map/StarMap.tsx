@@ -9,6 +9,8 @@ import { Gesture } from './gesture';
 import { insetsFor } from './insets';
 import { currentConstellation, genreColor, GOLD } from '../constellations/current';
 import { visibility } from '../filters/predicate';
+import { skyRings } from '../storage/mySky';
+import { useWatchlist } from '../storage/watchlist';
 
 function catalogBounds(cat: Catalog) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -101,13 +103,31 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       } else {
         renderer.setLayer('constellation', null);
       }
-      renderer.setVisibility(visibility(cat, st.filters, c));
+      const mine = st.onlyMine ? new Set(skyRings(cat, useWatchlist.getState().items).idx) : null;
+      renderer.setVisibility(visibility(cat, st.filters, c, mine));
       dirty = true;
     };
     applyConstellation();
 
+    const applyMine = () => {
+      renderer.setLayer('mine', skyRings(cat, useWatchlist.getState().items));
+      dirty = true;
+    };
+    applyMine();
+    const unsubWatch = useWatchlist.subscribe((s, prev) => {
+      if (s.items === prev.items) return;
+      applyMine();
+      if (useStore.getState().onlyMine) applyConstellation();
+    });
+
     const unsub = useStore.subscribe((s, prev) => {
-      if (s.mode !== prev.mode || s.selection !== prev.selection || s.people !== prev.people || s.filters !== prev.filters)
+      if (
+        s.mode !== prev.mode ||
+        s.selection !== prev.selection ||
+        s.people !== prev.people ||
+        s.filters !== prev.filters ||
+        s.onlyMine !== prev.onlyMine
+      )
         applyConstellation();
       if (s.hover !== prev.hover || s.selected !== prev.selected) dirty = true;
       if (s.highlights !== prev.highlights) {
@@ -240,6 +260,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       cancelAnimationFrame(raf);
       ro.disconnect();
       unsub();
+      unsubWatch();
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);

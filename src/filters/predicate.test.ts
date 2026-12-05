@@ -48,4 +48,19 @@ describe('filters', () => {
   it('visibility with nothing active is all 1', () => {
     expect(Array.from(visibility(cat, EMPTY_FILTERS, null))).toEqual([1, 1, 1, 1]);
   });
+
+  it('"only my films" dims everything outside the set to the filter level', () => {
+    const v = visibility(cat, EMPTY_FILTERS, null, new Set([1, 3]));
+    expect(Array.from(v)).toEqual([0.08, 1, 0.08, 1].map((x) => Math.fround(x)));
+  });
+
+  it('"only my films" combines with filters (lowest wins)', () => {
+    // rating ≥ 8.0 keeps 1 and 3; the set keeps 0 and 1 → only 1 survives both
+    const v = visibility(cat, { ...EMPTY_FILTERS, minRating: 80 }, null, new Set([0, 1]));
+    expect(Array.from(v)).toEqual([0.08, 1, 0.08, 0.08].map((x) => Math.fround(x)));
+  });
+
+  it('no set means no change', () => {
+    expect(Array.from(visibility(cat, EMPTY_FILTERS, null, null))).toEqual([1, 1, 1, 1]);
+  });
 });

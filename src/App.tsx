@@ -25,6 +25,7 @@ export default function App() {
   const selected = useStore((s) => s.selected);
   const mode = useStore((s) => s.mode);
   const filters = useStore((s) => s.filters);
+  const onlyMine = useStore((s) => s.onlyMine);
   const [drawer, setDrawer] = useState<'filters' | 'watchlist' | 'taste' | null>(null);
   const pickCount = usePicks((s) => s.ids.length);
   const filtersOpen = drawer === 'filters';
@@ -104,7 +105,7 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={`tool ${drawer === 'watchlist' ? 'on' : ''}`}
+            className={`tool ${drawer === 'watchlist' ? 'on' : ''} ${onlyMine ? 'live' : ''}`}
             aria-pressed={drawer === 'watchlist'}
             aria-label="Watchlist"
             onClick={() => toggleDrawer('watchlist')}

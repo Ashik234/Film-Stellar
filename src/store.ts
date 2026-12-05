@@ -30,6 +30,9 @@ interface State {
   selection: string | null;
   filters: Filters;
   setFilters: (f: Filters) => void;
+  /** "Show only my films": dim everything not on the watchlist (session only). */
+  onlyMine: boolean;
+  setOnlyMine: (on: boolean) => void;
   cameraRequest: CameraRequest | null;
   rays: Rays | null;
   highlights: Highlights | null;
@@ -59,6 +62,8 @@ export const useStore = create<State>((set, get) => ({
   selection: null,
   filters: EMPTY_FILTERS,
   setFilters: (filters) => set({ filters }),
+  onlyMine: false,
+  setOnlyMine: (onlyMine) => set({ onlyMine }),
   cameraRequest: null,
   rays: null,
   highlights: null,
