@@ -2,6 +2,7 @@ import { MEDIA } from '../config/media';
 import { decodeGraph, type Graph } from '../journey/graph';
 import { decodeVectors } from './catalog';
 import type { Collection } from '../franchise/collections';
+import type { Providers, WatchEntry } from '../watch/WatchSection';
 import type { FilmDetails, Loc, People, Vectors } from './types';
 
 let version = '';
@@ -55,6 +56,22 @@ export const loadGraph = once<Graph>(async () => {
   if (!res.ok) throw new Error(`graph.bin: HTTP ${res.status}`);
   return decodeGraph(await res.arrayBuffer());
 });
+const watchCache = new Map<number, Promise<Record<string, WatchEntry>>>();
+
+/** A film's where-to-watch entry (null when it has none). Builds without watch/ data resolve null too. */
+export function getWatch(i: number): Promise<WatchEntry | null> {
+  const c = i % CHUNKS;
+  let p = watchCache.get(c);
+  if (!p) {
+    p = getJSON<Record<string, WatchEntry>>(`watch/${String(c).padStart(2, '0')}.json`);
+    p.catch(() => watchCache.delete(c));
+    watchCache.set(c, p);
+  }
+  return p.then((chunk) => chunk[String(i)] ?? null);
+}
+
+/** Provider names + logos; null when this build has no where-to-watch data (the section stays hidden). */
+export const loadProviders = once<Providers | null>(() => getJSON<Providers>('providers.json').catch(() => null));
 export const loadVectors = once<Vectors>(async () => {
   const res = await fetch(url('vectors.bin'));
   if (!res.ok) throw new Error(`vectors.bin: HTTP ${res.status}`);

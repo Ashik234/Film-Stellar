@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getDetails, loadCollections, loadLocations } from '../data/lazy';
+import { getDetails, getWatch, loadCollections, loadLocations, loadProviders } from '../data/lazy';
+import { useWatchCountry } from '../watch/country';
+import { Trailer } from '../watch/Trailer';
+import { WatchSection, type Providers, type WatchEntry } from '../watch/WatchSection';
 import { indexCollections, type Collection } from '../franchise/collections';
 import { FranchiseSection } from '../franchise/FranchiseSection';
 import { JourneyPicker } from '../journey/JourneyPicker';
@@ -18,6 +21,25 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
   const [details, setDetails] = useState<{ i: number; d: FilmDetails } | null>(null);
   const [locations, setLocations] = useState<Record<string, Loc[]> | null>(null);
   const [byFilm, setByFilm] = useState<Map<number, Collection> | null>(null);
+  const [providers, setProviders] = useState<Providers | null | undefined>(undefined);
+  const [watch, setWatch] = useState<{ i: number; e: WatchEntry | null } | null>(null);
+  const country = useWatchCountry((s) => s.country);
+
+  useEffect(() => {
+    if (selected >= 0 && providers === undefined) loadProviders().then(setProviders, () => setProviders(null));
+  }, [selected, providers]);
+
+  useEffect(() => {
+    if (selected < 0 || !providers) return;
+    let live = true;
+    getWatch(selected).then(
+      (e) => live && setWatch({ i: selected, e }),
+      () => live && setWatch({ i: selected, e: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [selected, providers]);
 
   useEffect(() => {
     if (selected >= 0 && !byFilm) loadCollections().then((l) => setByFilm(indexCollections(l)), () => setByFilm(new Map()));
@@ -59,6 +81,7 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
 
   if (!cat || selected < 0) return null;
   const d = details && details.i === selected ? details.d : null;
+  const w = watch && watch.i === selected ? watch : null;
   return (
     <Sheet open label="Film details" onClose={close}>
       <FilmPanel
@@ -72,7 +95,17 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
         onClose={close}
         extra={
           <>
-            <JourneyPicker key={selected} cat={cat} from={selected} />
+            {w?.e?.t && <Trailer key={`trailer-${selected}`} videoKey={w.e.t} title={cat.title[selected]} />}
+            {w && (
+              <WatchSection
+                tmdbId={cat.id[selected]}
+                entry={w.e}
+                providers={providers ?? null}
+                country={country}
+                onCountry={(c) => useWatchCountry.getState().setCountry(c)}
+              />
+            )}
+            <JourneyPicker key={`journey-${selected}`} cat={cat} from={selected} />
             <FranchiseSection cat={cat} collection={collection} current={selected} onFilm={onFilm} />
             <LocationsSection locs={locations?.[String(selected)] ?? []} />
           </>

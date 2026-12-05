@@ -13,7 +13,11 @@ export function Footer() {
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap
         </a>{' '}
-        contributors.
+        contributors. Streaming data by{' '}
+        <a href="https://www.justwatch.com/" target="_blank" rel="noreferrer">
+          JustWatch
+        </a>
+        .
       </span>
     </footer>
   );
