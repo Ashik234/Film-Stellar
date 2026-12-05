@@ -274,3 +274,16 @@ button { font: inherit; color: inherit; }
 
 /* toolbar dropdowns sit left of an open film panel instead of on top of it */
 .drawer-host.beside-panel .filters { right: 404px; }
+
+/* ---------- filming locations ---------- */
+.locations { margin-top: 4px; }
+.loc-map {
+  height: 180px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #0b0d14;
+}
+.loc-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.6); }
+.loc-map .leaflet-control-attribution { background: rgba(15, 17, 25, .8); color: var(--muted); font-size: 9.5px; }
+.loc-map .leaflet-control-attribution a { color: var(--muted); }
+.loc-map .leaflet-bar a { background: #151826; color: var(--text); border-color: var(--line); }
+.loc-map .leaflet-popup-content-wrapper, .loc-map .leaflet-popup-tip { background: #0f1119; color: var(--text); }
+.loc-names { margin: 8px 0 0; font-size: 12px; color: #c9c6bf; line-height: 1.5; }
+.loc-credit { margin: 2px 0 0; font-size: 11px; }
