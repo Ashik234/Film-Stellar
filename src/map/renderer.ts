@@ -5,6 +5,7 @@ import type { Highlights, Rays } from '../store';
 import type { Camera } from './camera';
 import { Sky } from './sky';
 import { bucketFor, drawSize, RADIUS_BUCKETS, regionColor, SpriteAtlas } from './sprites';
+import { pickTwinklers, twinklePhase } from './twinkle';
 
 export interface ConstellationLayer {
   c: Constellation;
@@ -34,7 +35,7 @@ const MAX_R = RADIUS_BUCKETS[RADIUS_BUCKETS.length - 1];
  * The ~13k film stars are rendered into an offscreen layer (viewport + margin) and blitted each frame.
  * Panning is a translate; zooming scales the cached layer and re-renders at most every
  * LAYER_REFRESH_MS, and once more when the zoom settles. Constellation members, lines, labels and
- * rings stay live. Background dust keeps twinkling; film stars are static so the cache holds.
+ * rings stay live, and so do ~300 of the brightest stars (spread across regions), which twinkle.
  */
 const LAYER_REFRESH_MS = 100;
 const ZOOM_SETTLE_MS = 120;
@@ -64,6 +65,10 @@ export class Renderer {
   private con: ConstellationLayer | null = null;
   private highlights: Highlights | null = null;
   private member = new Uint8Array(0);
+  /** Brightest stars per region: drawn live with their own twinkle phase, kept out of the cache. */
+  private twinkler: Uint8Array;
+  private twinklerIdx: Int32Array;
+  private phase: Float32Array;
   private layer = document.createElement('canvas');
   private layerCtx = this.layer.getContext('2d')!;
   private layerCam: LayerCam | null = null;
@@ -82,6 +87,12 @@ export class Renderer {
     if (this.colors.length === 0) this.colors.push(regionColor(0));
     this.memberRow = this.colors.length;
     this.visibility = new Float32Array(cat.count).fill(1);
+    this.twinkler = pickTwinklers(cat, 300);
+    const tw: number[] = [];
+    for (let i = cat.count - 1; i >= 0; i--) if (this.twinkler[i]) tw.push(i);
+    this.twinklerIdx = Int32Array.from(tw);
+    this.phase = new Float32Array(cat.count);
+    for (const i of tw) this.phase[i] = twinklePhase(cat.id[i]);
     const counts = new Array(cat.clusters.length).fill(0);
     for (let i = 0; i < cat.count; i++) counts[cat.cluster[i]]++;
     this.clusterOrder = counts.map((_, c) => c).sort((a, b) => counts[b] - counts[a]);
@@ -126,7 +137,7 @@ export class Renderer {
     const byVis = new Map<number, number[]>();
     for (let i = this.cat.count - 1; i >= 0; i--) {
       const vis = this.visibility[i];
-      if (vis <= 0 || this.member[i]) continue;
+      if (vis <= 0 || this.member[i] || this.twinkler[i]) continue;
       let list = byVis.get(vis);
       if (!list) byVis.set(vis, (list = []));
       list.push(i);
@@ -143,6 +154,7 @@ export class Renderer {
     this.drawRays(cam);
     this.drawConstellationLines(cam, fs);
     this.blitStarLayer(cam);
+    this.drawTwinklers(cam, fs);
     this.drawMembers(cam);
     this.drawRegionLabels(cam); // above the stars so dense regions don't swallow them
     if (cam.zoom > 4) this.drawStarLabels(cam);
@@ -224,6 +236,31 @@ export class Renderer {
     g.globalAlpha = 1;
     this.layerCam = { cx: cam.cx, cy: cam.cy, zoom: cam.zoom, scale: s, margin, t: now };
     this.layerDirty = false;
+  }
+
+  private drawTwinklers(cam: Camera, fs: FrameState): void {
+    const atlas = this.atlas;
+    if (!atlas) return;
+    const { ctx, cat, width: w, height: h } = this;
+    const s = cam.scale;
+    const ox = w / 2 - cam.cx * s;
+    const oy = h / 2 - cam.cy * s;
+    const rScale = Math.min(Math.sqrt(cam.zoom), 4);
+    const idx = this.twinklerIdx;
+    for (let k = 0; k < idx.length; k++) {
+      const i = idx[k];
+      const vis = this.visibility[i];
+      if (vis <= 0 || this.member[i]) continue;
+      const x = cat.x[i] * s + ox;
+      const y = cat.y[i] * s + oy;
+      const r = Math.min(MAX_R, (0.7 + 2.8 * cat.size[i]) * rScale);
+      const d = drawSize(r);
+      if (x < -d || y < -d || x > w + d || y > h + d) continue;
+      const tw = fs.twinkle ? 0.72 + 0.28 * Math.sin(fs.t * 1.6 + this.phase[i]) : 0.92;
+      ctx.globalAlpha = vis * tw;
+      atlas.draw(ctx, cat.cluster[i] < this.memberRow ? cat.cluster[i] : 0, bucketFor(r), x, y, d);
+    }
+    ctx.globalAlpha = 1;
   }
 
   private drawMembers(cam: Camera): void {
