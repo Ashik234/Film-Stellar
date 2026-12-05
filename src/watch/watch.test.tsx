@@ -30,37 +30,42 @@ const providers = {
   '8': { name: 'Netflix', logo: '/n.png' },
   '2': { name: 'Apple TV', logo: '/a.png' },
   '119': { name: 'Prime Video', logo: '/p.png' },
+  '35': { name: 'Rakuten TV', logo: '/r.png' },
 };
-const entry = { t: 'abc123', w: { US: { s: [8], r: [2], b: [2] }, GB: { s: [119] } } };
+const entry = { t: 'abc123', w: { US: { s: [8], r: [2, 35], b: [2] }, GB: { s: [119] } } };
+const film = { title: 'Inception', year: 2010 };
 
 describe('WatchSection', () => {
   it('is absent when the site has no where-to-watch data at all', () => {
     const { container } = render(
-      <WatchSection tmdbId={27205} entry={entry} providers={null} country="US" onCountry={() => {}} />,
+      <WatchSection film={film} tmdbId={27205} entry={entry} providers={null} country="US" onCountry={() => {}} />,
     );
     expect(container.textContent).toBe('');
   });
 
-  it('groups provider logos by Stream / Rent / Buy for the chosen country, linking to its watch page', () => {
-    render(<WatchSection tmdbId={27205} entry={entry} providers={providers} country="US" onCountry={() => {}} />);
+  it('groups provider logos by Stream / Rent / Buy; each goes straight to the service when it can', () => {
+    render(<WatchSection film={film} tmdbId={27205} entry={entry} providers={providers} country="US" onCountry={() => {}} />);
     expect(screen.getByText('Stream')).toBeTruthy();
     expect(screen.getByText('Rent')).toBeTruthy();
-    const netflix = screen.getByRole('link', { name: /^Netflix/ });
-    expect(netflix.getAttribute('href')).toBe('https://www.themoviedb.org/movie/27205/watch?locale=US');
+    const netflix = screen.getByRole('link', { name: /Netflix/ });
+    expect(netflix.getAttribute('href')).toBe('https://www.netflix.com/search?q=Inception');
+    expect(netflix.getAttribute('aria-label')).toBe('Find Inception on Netflix (opens in a new tab)');
+    const rakuten = screen.getByRole('link', { name: /Rakuten TV/ });
+    expect(rakuten.getAttribute('href')).toBe('https://www.themoviedb.org/movie/27205/watch?locale=US');
     expect(screen.getByText(/JustWatch/)).toBeTruthy();
   });
 
   it('says so plainly when the film is not offered in that country, and the switcher changes it', () => {
     const onCountry = vi.fn();
-    render(<WatchSection tmdbId={27205} entry={entry} providers={providers} country="IN" onCountry={onCountry} />);
+    render(<WatchSection film={film} tmdbId={27205} entry={entry} providers={providers} country="IN" onCountry={onCountry} />);
     expect(screen.getByText('Not streaming in India right now.')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /^Netflix/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Netflix/ })).toBeNull();
     fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'GB' } });
     expect(onCountry).toHaveBeenCalledWith('GB');
   });
 
   it('a film with no data anywhere still gets the plain message, never an empty box', () => {
-    render(<WatchSection tmdbId={1} entry={null} providers={providers} country="US" onCountry={() => {}} />);
+    render(<WatchSection film={film} tmdbId={1} entry={null} providers={providers} country="US" onCountry={() => {}} />);
     expect(screen.getByText('Not streaming in the United States right now.')).toBeTruthy();
   });
 });

@@ -100,6 +100,7 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
             {w && (
               <WatchSection
                 tmdbId={cat.id[selected]}
+                film={{ title: cat.title[selected], year: cat.year[selected] }}
                 entry={w.e}
                 providers={providers ?? null}
                 country={country}

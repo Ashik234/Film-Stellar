@@ -1,5 +1,6 @@
 import { posterUrl } from '../data/util';
 import { COUNTRIES, countryName, menuName } from './country';
+import { providerLink } from './providerLinks';
 
 export interface Offers {
   s?: number[];
@@ -21,6 +22,8 @@ const KINDS: { key: keyof Offers; label: string }[] = [
 
 interface Props {
   tmdbId: number;
+  /** Used to search for the film on the service itself. */
+  film: { title: string; year: number };
   /** null: the film has no offers anywhere (still shows the plain message). */
   entry: WatchEntry | null;
   /** null: this build has no where-to-watch data, so the section is absent. */
@@ -29,7 +32,7 @@ interface Props {
   onCountry: (code: string) => void;
 }
 
-export function WatchSection({ tmdbId, entry, providers, country, onCountry }: Props) {
+export function WatchSection({ tmdbId, film, entry, providers, country, onCountry }: Props) {
   if (!providers) return null;
   const offers = entry?.w[country];
   const link = `https://www.themoviedb.org/movie/${tmdbId}/watch?locale=${country}`;
@@ -59,14 +62,16 @@ export function WatchSection({ tmdbId, entry, providers, country, onCountry }: P
                 {offers[key]!.map((id) => {
                   const p = providers[String(id)];
                   if (!p) return null;
+                  const to = providerLink(id, p.name, film, link);
+                  const label = to.direct ? `Find ${film.title} on ${p.name}` : `${p.name} — watch options on TMDB`;
                   return (
                     <a
                       key={id}
-                      href={link}
+                      href={to.href}
                       target="_blank"
                       rel="noreferrer"
-                      title={`${p.name} — watch options on TMDB`}
-                      aria-label={`${p.name} — watch options on TMDB (opens in a new tab)`}
+                      title={label}
+                      aria-label={`${label} (opens in a new tab)`}
                     >
                       {p.logo ? <img src={posterUrl(p.logo, 'w92')} alt="" loading="lazy" /> : <span>{p.name}</span>}
                     </a>
