@@ -130,6 +130,25 @@ def run(media: str, limit: int | None = None, refresh: bool = False, today: date
     return films
 
 
+NEW_FIELDS = {"country": "", "country_name": "", "language_name": "", "collection": None}
+
+
+def renormalise(media: str) -> list:
+    """Re-run normalise on every cached film from its raw TMDB response, keeping films.json's order and set.
+
+    No network. Used by `build --export-only` when normalise gains fields, so the layout cache stays valid.
+    """
+    adapter = ADAPTERS[media]
+    cache = config.cache_dir(media)
+    raw_dir = cache / "tmdb"
+    films = []
+    for old in read_json(cache / "films.json"):
+        p = raw_dir / f"{old['id']}.json"
+        films.append(adapter.normalise(read_json(p)) if p.exists() else {**NEW_FIELDS, **old})
+    write_json_atomic(cache / "films.json", films)
+    return films
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--media", default="movie", choices=sorted(ADAPTERS))

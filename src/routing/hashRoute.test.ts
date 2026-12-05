@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../data/catalog';
 import type { MapJson, People } from '../data/types';
-import { formatRoute, parseHash, resolveRoute, slugify } from './hashRoute';
+import { formatRoute, parseHash, resolveRoute, routeFor, slugify } from './hashRoute';
 
 const cat = parseCatalog({
   v: 1, media: 'movie', built: 'b', count: 2, genres: ['Action', 'Science Fiction'], clusters: [],
@@ -17,7 +17,7 @@ const people: People = {
 };
 
 describe('hash routes', () => {
-  it.each(['#/film/603', '#/director/138', '#/actor/6193', '#/genre/science-fiction'])('round-trips %s', (h) => {
+  it.each(['#/film/603', '#/director/138', '#/actor/6193', '#/genre/science-fiction', '#/journey/603/550'])('round-trips %s', (h) => {
     expect(formatRoute(parseHash(h))).toBe(h);
   });
 
@@ -50,5 +50,25 @@ describe('resolveRoute', () => {
     expect(resolveRoute({ kind: 'actor', personId: 7467 }, cat, people)).toBeNull(); // a director, not an actor
     expect(resolveRoute({ kind: 'genre', slug: 'western' }, cat)).toBeNull();
     expect(resolveRoute({ kind: 'director', personId: 7467 }, cat)).toBeNull(); // people not loaded yet
+  });
+});
+
+describe('journey routes', () => {
+  it('parses both TMDB ids', () => {
+    expect(parseHash('#/journey/603/550')).toEqual({ kind: 'journey', from: 603, to: 550 });
+    expect(parseHash('#/journey/603')).toEqual({ kind: 'home' });
+    expect(parseHash('#/journey/603/x')).toEqual({ kind: 'home' });
+  });
+
+  it('resolves to catalog indices; unknown ids are ignored', () => {
+    expect(resolveRoute({ kind: 'journey', from: 603, to: 550 }, cat)).toEqual({ journey: { from: 0, to: 1 } });
+    expect(resolveRoute({ kind: 'journey', from: 603, to: 999 }, cat)).toBeNull();
+    expect(resolveRoute({ kind: 'journey', from: 999, to: 550 }, cat)).toBeNull();
+    expect(resolveRoute({ kind: 'journey', from: 603, to: 603 }, cat)).toBeNull(); // nowhere to travel
+  });
+
+  it('an active journey owns the URL, even with a stop open in the film panel', () => {
+    expect(routeFor(cat, 1, 'off', null, { from: 0, to: 1 })).toEqual({ kind: 'journey', from: 603, to: 550 });
+    expect(routeFor(cat, 1, 'off', null, null)).toEqual({ kind: 'film', tmdbId: 550 });
   });
 });

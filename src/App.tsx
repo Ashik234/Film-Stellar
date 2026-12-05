@@ -17,6 +17,8 @@ import { SearchBox } from './search/SearchBox';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
 import { Tour } from './tour/Tour';
+import { clearJourney } from './journey/actions';
+import { JourneyPanel } from './journey/JourneyPanel';
 import { Sheet, useMediaQuery } from './ui/Sheet';
 
 if (import.meta.env.DEV) (window as unknown as { __fs: typeof useStore }).__fs = useStore;
@@ -59,7 +61,9 @@ export default function App() {
     }
   }, [wide, selected]);
 
+  const journey = useStore((s) => s.journey);
   const onPerson = (kind: 'director' | 'actor', id: number) => {
+    clearJourney();
     useStore.getState().select(-1);
     openConstellation(kind, String(id));
   };
@@ -123,6 +127,7 @@ export default function App() {
             aria-label="Constellations"
             onClick={() => {
               if (!wide) useStore.getState().select(-1);
+              clearJourney(); // both live on the left
               setConOpen((o) => !o);
             }}
           >
@@ -137,6 +142,10 @@ export default function App() {
       </div>
       <Sheet open={conOpen && !!cat} side="left" label="Constellations" onClose={() => setConOpen(false)}>
         <ConstellationPanel />
+      </Sheet>
+      {/* Phones have room for one sheet: an open stop's film panel covers the list until it closes. */}
+      <Sheet open={!!journey && !!cat && (wide || selected < 0)} side="left" label="Journey" onClose={clearJourney}>
+        <JourneyPanel />
       </Sheet>
       <FilmPanelContainer onPerson={onPerson} />
       <Footer />

@@ -5,12 +5,15 @@ export type Route =
   | { kind: 'home' }
   | { kind: 'film'; tmdbId: number }
   | { kind: 'director' | 'actor'; personId: number }
-  | { kind: 'genre'; slug: string };
+  | { kind: 'genre'; slug: string }
+  | { kind: 'journey'; from: number; to: number };
 
 export interface Resolved {
   select?: number;
   mode?: Exclude<Mode, 'off'>;
   selection?: string;
+  /** Catalog indices. */
+  journey?: { from: number; to: number };
 }
 
 export const slugify = (s: string) =>
@@ -22,6 +25,8 @@ export const slugify = (s: string) =>
 const HOME: Route = { kind: 'home' };
 
 export function parseHash(h: string): Route {
+  const jm = /^#\/journey\/(\d+)\/(\d+)$/.exec(h);
+  if (jm) return { kind: 'journey', from: Number(jm[1]), to: Number(jm[2]) };
   const m = /^#\/(film|director|actor|genre)\/([^/?#]+)$/.exec(h);
   if (!m) return HOME;
   const [, kind, arg] = m;
@@ -39,6 +44,8 @@ export function formatRoute(r: Route): string {
       return `#/film/${r.tmdbId}`;
     case 'genre':
       return `#/genre/${r.slug}`;
+    case 'journey':
+      return `#/journey/${r.from}/${r.to}`;
     default:
       return `#/${r.kind}/${r.personId}`;
   }
@@ -52,6 +59,11 @@ export function resolveRoute(r: Route, cat: Catalog, people?: People | null): Re
       const i = cat.byTmdbId.get(r.tmdbId);
       return i === undefined ? null : { select: i };
     }
+    case 'journey': {
+      const from = cat.byTmdbId.get(r.from);
+      const to = cat.byTmdbId.get(r.to);
+      return from === undefined || to === undefined || from === to ? null : { journey: { from, to } };
+    }
     case 'genre': {
       const g = cat.genres.find((name) => slugify(name) === r.slug);
       return g ? { mode: 'genre', selection: g } : null;
@@ -64,8 +76,15 @@ export function resolveRoute(r: Route, cat: Catalog, people?: People | null): Re
   }
 }
 
-/** The route that best describes the current view: a selected film wins over a constellation. */
-export function routeFor(cat: Catalog, selected: number, mode: Mode, selection: string | null): Route {
+/** The route that best describes the current view: a journey, then a selected film, then a constellation. */
+export function routeFor(
+  cat: Catalog,
+  selected: number,
+  mode: Mode,
+  selection: string | null,
+  journey?: { from: number; to: number } | null,
+): Route {
+  if (journey) return { kind: 'journey', from: cat.id[journey.from], to: cat.id[journey.to] };
   if (selected >= 0) return { kind: 'film', tmdbId: cat.id[selected] };
   if (mode === 'genre' && selection) return { kind: 'genre', slug: slugify(selection) };
   if ((mode === 'director' || mode === 'actor') && selection) return { kind: mode, personId: Number(selection) };

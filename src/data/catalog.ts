@@ -23,6 +23,11 @@ export function parseCatalog(j: MapJson): Catalog {
     votes: Int32Array.from(f.votes),
     director: f.director,
     gem: f.gem ? Uint8Array.from(f.gem) : new Uint8Array(j.count),
+    country: f.country ? Int16Array.from(f.country) : new Int16Array(j.count).fill(-1),
+    lang: f.lang ? Int16Array.from(f.lang) : new Int16Array(j.count).fill(-1),
+    countries: j.countries ?? [],
+    languages: j.languages ?? [],
+    englishLang: (j.languages ?? []).findIndex((l) => l.code === 'en'),
     byTmdbId,
   };
 }

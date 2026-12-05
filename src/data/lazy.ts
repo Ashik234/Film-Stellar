@@ -1,5 +1,7 @@
 import { MEDIA } from '../config/media';
+import { decodeGraph, type Graph } from '../journey/graph';
 import { decodeVectors } from './catalog';
+import type { Collection } from '../franchise/collections';
 import type { FilmDetails, Loc, People, Vectors } from './types';
 
 let version = '';
@@ -46,6 +48,13 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
 
 export const loadPeople = once(() => getJSON<People>('people.json'));
 export const loadLocations = once(() => getJSON<Record<string, Loc[]>>('locations.json'));
+/** Data built before Update 2 has no collections.json: treat as none. */
+export const loadCollections = once<Collection[]>(() => getJSON<Collection[]>('collections.json').catch(() => []));
+export const loadGraph = once<Graph>(async () => {
+  const res = await fetch(url('graph.bin'));
+  if (!res.ok) throw new Error(`graph.bin: HTTP ${res.status}`);
+  return decodeGraph(await res.arrayBuffer());
+});
 export const loadVectors = once<Vectors>(async () => {
   const res = await fetch(url('vectors.bin'));
   if (!res.ok) throw new Error(`vectors.bin: HTTP ${res.status}`);

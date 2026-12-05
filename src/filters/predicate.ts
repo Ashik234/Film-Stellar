@@ -9,14 +9,28 @@ export interface Filters {
   /** Decade starts, e.g. 1990. */
   decades: number[];
   gems: boolean;
+  /** Indices into catalog.countries / catalog.languages; a film matches if it has any of them. */
+  countries: number[];
+  langs: number[];
+  /** Original language is known and not English. */
+  outsideHollywood: boolean;
 }
 
-export const EMPTY_FILTERS: Filters = { genres: [], minRating: 0, decades: [], gems: false };
+export const EMPTY_FILTERS: Filters = {
+  genres: [], minRating: 0, decades: [], gems: false, countries: [], langs: [], outsideHollywood: false,
+};
 
 export const DIM_CONSTELLATION = 0.2;
 export const DIM_FILTER = 0.08;
 
-export const filtersActive = (f: Filters) => f.genres.length > 0 || f.minRating > 0 || f.decades.length > 0 || f.gems;
+export const filtersActive = (f: Filters) =>
+  f.genres.length > 0 ||
+  f.minRating > 0 ||
+  f.decades.length > 0 ||
+  f.gems ||
+  f.countries.length > 0 ||
+  f.langs.length > 0 ||
+  f.outsideHollywood;
 
 export function isGem(cat: Catalog, i: number): boolean {
   return cat.gem[i] === 1;
@@ -31,6 +45,9 @@ export function matches(f: Filters, cat: Catalog, i: number): boolean {
   if (f.minRating > 0 && cat.rating[i] < f.minRating) return false;
   if (f.decades.length && !f.decades.includes(Math.floor(cat.year[i] / 10) * 10)) return false;
   if (f.gems && !isGem(cat, i)) return false;
+  if (f.countries.length && !f.countries.includes(cat.country[i])) return false;
+  if (f.langs.length && !f.langs.includes(cat.lang[i])) return false;
+  if (f.outsideHollywood && (cat.lang[i] < 0 || cat.lang[i] === cat.englishLang)) return false;
   return true;
 }
 
@@ -52,6 +69,13 @@ export function visibility(
   if (filtersActive(f)) for (let i = 0; i < cat.count; i++) if (!matches(f, cat, i)) v[i] = Math.min(v[i], DIM_FILTER);
   if (only) for (let i = 0; i < cat.count; i++) if (!only.has(i)) v[i] = Math.min(v[i], DIM_FILTER);
   return v;
+}
+
+/** Films per table entry for a facet column (country or lang); -1 (unknown) is not counted. */
+export function facetCounts(col: Int16Array, size: number): number[] {
+  const out = new Array<number>(size).fill(0);
+  for (let i = 0; i < col.length; i++) if (col[i] >= 0 && col[i] < size) out[col[i]]++;
+  return out;
 }
 
 export function countMatches(cat: Catalog, f: Filters): number {

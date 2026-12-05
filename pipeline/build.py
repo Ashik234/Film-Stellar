@@ -1,6 +1,7 @@
 """Run the whole pipeline.
 
     python -m pipeline.build --media movie [--limit N] [--skip-fetch]
+    python -m pipeline.build --media movie --export-only   # re-export from caches: no network, same layout
 """
 from __future__ import annotations
 
@@ -15,6 +16,24 @@ from .io import read_json
 from .neighbours import top_k_cosine
 from .people import build_people
 from .vectors import quantise
+
+
+def export_only(media: str) -> None:
+    """Re-normalise cached TMDB responses and re-export, reusing embeddings.npy and layout.json (no UMAP, no network)."""
+    cache = config.cache_dir(media)
+    print("== renormalise (cached TMDB responses)")
+    films = fetch.renormalise(media)
+    vecs = np.load(cache / "embeddings.npy")
+    lay = read_json(cache / "layout.json")
+    if not (len(films) == len(vecs) == len(lay["xy"])):
+        raise SystemExit(f"cache mismatch: films {len(films)}, embeddings {len(vecs)}, layout {len(lay['xy'])}; run a full build")
+    nb_idx, nb_sim = top_k_cosine(vecs, k=20)
+    q, scale = quantise(vecs, dim=64)
+    people = build_people(films)
+    loc_path = cache / "locations.json"
+    locs = read_json(loc_path) if loc_path.exists() else {}
+    print("== export")
+    export(media, films, lay, nb_idx, nb_sim, people, q, scale, locations=locs)
 
 
 def run(media: str, limit: int | None, skip_fetch: bool) -> None:
@@ -50,9 +69,13 @@ def main() -> None:
     ap.add_argument("--media", default="movie")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--skip-fetch", action="store_true")
+    ap.add_argument("--export-only", action="store_true")
     a = ap.parse_args()
     np.random.seed(42)
-    run(a.media, a.limit, a.skip_fetch)
+    if a.export_only:
+        export_only(a.media)
+    else:
+        run(a.media, a.limit, a.skip_fetch)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getDetails, loadLocations } from '../data/lazy';
+import { getDetails, loadCollections, loadLocations } from '../data/lazy';
+import { indexCollections, type Collection } from '../franchise/collections';
+import { FranchiseSection } from '../franchise/FranchiseSection';
+import { JourneyPicker } from '../journey/JourneyPicker';
 import type { FilmDetails, Loc } from '../data/types';
 import { useStore } from '../store';
 import { WatchControls } from '../storage/WatchControls';
@@ -14,6 +17,16 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
   const people = useStore((s) => s.people);
   const [details, setDetails] = useState<{ i: number; d: FilmDetails } | null>(null);
   const [locations, setLocations] = useState<Record<string, Loc[]> | null>(null);
+  const [byFilm, setByFilm] = useState<Map<number, Collection> | null>(null);
+
+  useEffect(() => {
+    if (selected >= 0 && !byFilm) loadCollections().then((l) => setByFilm(indexCollections(l)), () => setByFilm(new Map()));
+  }, [selected, byFilm]);
+
+  const collection = selected >= 0 ? (byFilm?.get(selected) ?? null) : null;
+  useEffect(() => {
+    useStore.getState().setFranchise(collection ? collection.films : null);
+  }, [collection]);
 
   useEffect(() => {
     if (selected >= 0 && !locations) loadLocations().then(setLocations, () => setLocations({}));
@@ -57,7 +70,13 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
         onPerson={onPerson}
         onFilm={onFilm}
         onClose={close}
-        extra={<LocationsSection locs={locations?.[String(selected)] ?? []} />}
+        extra={
+          <>
+            <JourneyPicker key={selected} cat={cat} from={selected} />
+            <FranchiseSection cat={cat} collection={collection} current={selected} onFilm={onFilm} />
+            <LocationsSection locs={locations?.[String(selected)] ?? []} />
+          </>
+        }
         actions={
           <>
             <WatchControls tmdbId={cat.id[selected]} />
