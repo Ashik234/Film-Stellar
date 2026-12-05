@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { clickStar, openConstellation } from './constellations/actions';
 import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
+import { surpriseMe } from './discover/surpriseMe';
 import { FiltersBar } from './filters/FiltersBar';
 import { WatchlistDrawer } from './storage/WatchlistDrawer';
 import { TastePanel } from './taste/TastePanel';
@@ -72,6 +73,16 @@ export default function App() {
         </h1>
         <SearchBox onPerson={onPerson} />
         <div className="toolbar">
+          <button
+            type="button"
+            className="tool"
+            aria-label="Surprise me"
+            title="Fly to a random hidden gem"
+            disabled={!cat}
+            onClick={() => void surpriseMe()}
+          >
+            <span aria-hidden="true">✧</span> <span className="tool-label">Surprise</span>
+          </button>
           <button
             type="button"
             className={`tool ${filtersOpen ? 'on' : ''} ${filtersActive(filters) ? 'live' : ''}`}
