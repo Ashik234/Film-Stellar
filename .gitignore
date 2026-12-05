@@ -22,3 +22,7 @@ pipeline/cache/
 .idea/
 .DS_Store
 Thumbs.db
+
+# browser verification artifacts
+.playwright-mcp/
+.superpowers/

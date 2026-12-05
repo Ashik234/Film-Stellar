@@ -1,0 +1,12 @@
+:root {
+  --bg: #060810;
+  --panel: #0f1119;
+  --line: #232736;
+  --text: #e9e6df;
+  --muted: #8b8f9c;
+  --gold: #d9b56a;
+  --star-member: #ffe2a0;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Inter Tight', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
