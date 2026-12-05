@@ -55,7 +55,7 @@ export default function App() {
   useEffect(() => {
     const sheetUp = !wide && (conOpen || selected >= 0);
     useStore.getState().setInsets({
-      top: 60,
+      top: wide ? 60 : 108,
       left: wide && conOpen ? 324 : 0,
       right: wide && selected >= 0 ? 404 : 0,
       bottom: sheetUp ? Math.round(window.innerHeight * 0.4) : 24,
@@ -113,6 +113,7 @@ export default function App() {
             type="button"
             className={`tool ${conOpen ? 'on' : ''} ${mode !== 'off' ? 'live' : ''}`}
             aria-pressed={conOpen}
+            aria-label="Constellations"
             onClick={() => {
               if (!wide) useStore.getState().select(-1);
               setConOpen((o) => !o);

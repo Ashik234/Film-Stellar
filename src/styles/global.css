@@ -287,3 +287,13 @@ button { font: inherit; color: inherit; }
 .loc-map .leaflet-popup-content-wrapper, .loc-map .leaflet-popup-tip { background: #0f1119; color: var(--text); }
 .loc-names { margin: 8px 0 0; font-size: 12px; color: #c9c6bf; line-height: 1.5; }
 .loc-credit { margin: 2px 0 0; font-size: 11px; }
+
+/* phones: wordmark + tools on one row, full-width search below */
+@media (max-width: 719px) {
+  .topbar { flex-wrap: wrap; row-gap: 8px; }
+  .toolbar { gap: 6px; }
+  .search { order: 3; flex: 1 1 100%; }
+  .tool { padding: 0 10px; min-width: 42px; height: 40px; }
+  .badge { margin-left: 4px; }
+  .filters { top: 112px; max-height: calc(100vh - 124px); }
+}
