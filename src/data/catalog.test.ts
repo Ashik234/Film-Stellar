@@ -64,3 +64,19 @@ describe('decodeVectors', () => {
     expect(() => decodeVectors(vecBuf('XXXX', 1, 1, 1, [1]))).toThrow(/magic/i);
   });
 });
+
+describe('world columns', () => {
+  it('data built before the world lens parses with every country/lang unknown', () => {
+    const c = parseCatalog({
+      v: 1, media: 'movie', built: 'b', count: 2, genres: [], clusters: [], gems: { minRating: 7, maxVotes: 9 },
+      films: {
+        id: [1, 2], title: ['A', 'B'], year: [2000, 2001], x: [0, 0], y: [0, 0], cluster: [0, 0], size: [0, 0],
+        genres: [0, 0], rating: [70, 70], votes: [5, 5], director: ['', ''],
+      },
+    } as MapJson);
+    expect(Array.from(c.country)).toEqual([-1, -1]);
+    expect(Array.from(c.lang)).toEqual([-1, -1]);
+    expect(c.countries).toEqual([]);
+    expect(c.languages).toEqual([]);
+  });
+});

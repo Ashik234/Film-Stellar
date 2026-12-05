@@ -221,6 +221,25 @@ button { font: inherit; color: inherit; }
 .gem-toggle .muted { font-size: 12px; }
 .gem-toggle.on { border-color: var(--gold); background: #1b1a14; }
 
+.facet .filters-label { align-items: center; }
+.facet-list {
+  list-style: none; margin: 0; padding: 2px; max-height: 172px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: 8px; background: #121522;
+}
+.facet-row {
+  width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; font-size: 13px;
+  background: none; border: 0; border-radius: 6px; color: var(--text); cursor: pointer;
+}
+.facet-row:hover { background: #1a1e2e; }
+.facet-row.on { color: var(--gold); }
+.facet-check {
+  flex: none; width: 15px; height: 15px; display: grid; place-items: center; font-size: 11px;
+  border: 1px solid #3a3f55; border-radius: 4px;
+}
+.facet-row.on .facet-check { border-color: var(--gold); background: rgba(217, 181, 106, .15); }
+.facet-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.facet-none { padding: 8px; font-size: 12px; }
+
 /* ---------- watchlist ---------- */
 .seg { display: inline-flex; margin-top: 12px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
 .seg-btn {

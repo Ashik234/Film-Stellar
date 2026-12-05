@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../store';
-import { countMatches, EMPTY_FILTERS, filtersActive, type Filters } from './predicate';
+import { FacetPicker } from './FacetPicker';
+import { countMatches, EMPTY_FILTERS, facetCounts, filtersActive, type Filters } from './predicate';
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -22,6 +23,8 @@ export function FiltersBar({ onClose }: { onClose: () => void }) {
     return out;
   }, [cat]);
   const n = useMemo(() => (cat ? countMatches(cat, f) : 0), [cat, f]);
+  const countryCounts = useMemo(() => (cat ? facetCounts(cat.country, cat.countries.length) : []), [cat]);
+  const langCounts = useMemo(() => (cat ? facetCounts(cat.lang, cat.languages.length) : []), [cat]);
 
   if (!cat) return null;
   const genreOrder = cat.genres.map((g, b) => ({ g, b })).sort((a, z) => a.g.localeCompare(z.g));
@@ -78,6 +81,37 @@ export function FiltersBar({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+
+      {cat.languages.length > 0 && (
+        <>
+          <h4 className="filters-label">World cinema</h4>
+          <div className="chips">
+            <button
+              type="button"
+              className={`chip ${f.outsideHollywood ? 'on' : ''}`}
+              aria-pressed={f.outsideHollywood}
+              title="Original language is not English"
+              onClick={() => set({ outsideHollywood: !f.outsideHollywood })}
+            >
+              Outside Hollywood
+            </button>
+          </div>
+          <FacetPicker
+            label="Countries"
+            table={cat.countries}
+            counts={countryCounts}
+            selected={f.countries}
+            onChange={(countries) => set({ countries })}
+          />
+          <FacetPicker
+            label="Languages"
+            table={cat.languages}
+            counts={langCounts}
+            selected={f.langs}
+            onChange={(langs) => set({ langs })}
+          />
+        </>
+      )}
 
       <h4 className="filters-label">Genre</h4>
       <div className="chips">

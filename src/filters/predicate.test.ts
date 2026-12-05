@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../data/catalog';
 import type { MapJson } from '../data/types';
-import { EMPTY_FILTERS, isGem, matches, visibility } from './predicate';
+import { countMatches, EMPTY_FILTERS, facetCounts, isGem, matches, visibility } from './predicate';
 
 // genres: 0 Action, 1 Drama, 2 Horror
 const cat = parseCatalog({
@@ -62,5 +62,48 @@ describe('filters', () => {
 
   it('no set means no change', () => {
     expect(Array.from(visibility(cat, EMPTY_FILTERS, null, null))).toEqual([1, 1, 1, 1]);
+  });
+});
+
+// countries: 0 US, 1 KR, 2 FR · languages: 0 en, 1 ko, 2 fr
+const world = parseCatalog({
+  v: 1, media: 'movie', built: 'b', count: 5, genres: ['Drama'], clusters: [],
+  gems: { minRating: 7.8, maxVotes: 900 },
+  countries: [{ code: 'US', name: 'United States' }, { code: 'KR', name: 'South Korea' }, { code: 'FR', name: 'France' }],
+  languages: [{ code: 'en', name: 'English' }, { code: 'ko', name: 'Korean' }, { code: 'fr', name: 'French' }],
+  films: {
+    id: [1, 2, 3, 4, 5], title: ['A', 'B', 'C', 'D', 'E'], year: [2000, 2000, 2000, 2000, 2000],
+    x: [0, 0, 0, 0, 0], y: [0, 0, 0, 0, 0], cluster: [0, 0, 0, 0, 0], size: [0, 0, 0, 0, 0],
+    genres: [1, 1, 1, 1, 1], rating: [70, 85, 60, 90, 75], votes: [9, 9, 9, 9, 9], gem: [0, 0, 0, 0, 0],
+    director: ['', '', '', '', ''],
+    country: [0, 1, 2, 0, -1], lang: [0, 1, 2, 1, 0],
+  },
+} as MapJson);
+const five = [0, 1, 2, 3, 4];
+
+describe('world cinema lens', () => {
+  it('country filter matches any chosen country; films with no country never match it', () => {
+    expect(five.filter((i) => matches({ ...EMPTY_FILTERS, countries: [0] }, world, i))).toEqual([0, 3]);
+    expect(five.filter((i) => matches({ ...EMPTY_FILTERS, countries: [1, 2] }, world, i))).toEqual([1, 2]);
+  });
+
+  it('language filter matches any chosen original language', () => {
+    expect(five.filter((i) => matches({ ...EMPTY_FILTERS, langs: [1] }, world, i))).toEqual([1, 3]);
+  });
+
+  it('"Outside Hollywood" keeps films whose original language is not English', () => {
+    expect(five.filter((i) => matches({ ...EMPTY_FILTERS, outsideHollywood: true }, world, i))).toEqual([1, 2, 3]);
+  });
+
+  it('facets combine with each other and the other filters by AND', () => {
+    const f = { ...EMPTY_FILTERS, countries: [0], langs: [1] };
+    expect(five.filter((i) => matches(f, world, i))).toEqual([3]); // a US film in Korean
+    expect(countMatches(world, { ...f, minRating: 95 })).toBe(0);
+    expect(countMatches(world, { ...EMPTY_FILTERS, outsideHollywood: true, minRating: 80 })).toBe(2);
+  });
+
+  it('facet counts per table entry', () => {
+    expect(facetCounts(world.country, world.countries.length)).toEqual([2, 1, 1]);
+    expect(facetCounts(world.lang, world.languages.length)).toEqual([2, 2, 1]);
   });
 });

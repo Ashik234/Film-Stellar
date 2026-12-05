@@ -4,6 +4,11 @@ export interface ClusterMeta {
   y: number;
 }
 
+export interface CodeName {
+  code: string;
+  name: string;
+}
+
 export interface MapJson {
   v: number;
   media: string;
@@ -12,6 +17,9 @@ export interface MapJson {
   genres: string[];
   clusters: ClusterMeta[];
   gems: { minRating: number; maxVotes: number };
+  /** Lookup tables, most films first (data built before Update 2 has none). */
+  countries?: CodeName[];
+  languages?: CodeName[];
   films: {
     id: number[];
     title: string[];
@@ -26,6 +34,9 @@ export interface MapJson {
     director: string[];
     /** 1 = hidden gem (pipeline-computed: thresholds + eligibility). */
     gem?: number[];
+    /** Index into countries / languages; -1 = unknown. */
+    country?: number[];
+    lang?: number[];
   };
 }
 
@@ -47,6 +58,12 @@ export interface Catalog {
   votes: Int32Array;
   director: string[];
   gem: Uint8Array;
+  country: Int16Array;
+  lang: Int16Array;
+  countries: CodeName[];
+  languages: CodeName[];
+  /** Index of English in `languages` (-1 if absent): "Outside Hollywood" excludes it. */
+  englishLang: number;
   byTmdbId: Map<number, number>;
 }
 
