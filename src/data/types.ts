@@ -64,6 +64,7 @@ export interface FilmDetails {
   runtime: number;
   language: string;
   originalTitle: string;
+  genres: string[];
   directors: PersonRef[];
   cast: CastRef[];
   neighbours: number[];

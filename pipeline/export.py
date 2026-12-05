@@ -98,6 +98,7 @@ def export(
             "runtime": f["runtime"],
             "language": f["language"],
             "originalTitle": f["original_title"],
+            "genres": f["genres"],
             "directors": f["directors"],
             "cast": f["cast"],
             "neighbours": nb_idx[i].tolist(),

@@ -18,7 +18,7 @@ const cat = parseCatalog({
 } as MapJson);
 
 const details: FilmDetails = {
-  tmdbId: 550, overview: 'An insomniac office worker…', runtime: 139, language: 'en', originalTitle: 'Fight Club',
+  tmdbId: 550, overview: 'An insomniac office worker…', runtime: 139, language: 'en', originalTitle: 'Fight Club', genres: ['Drama'],
   directors: [{ id: 7467, name: 'David Fincher' }],
   cast: [
     { id: 819, name: 'Edward Norton', order: 0 },

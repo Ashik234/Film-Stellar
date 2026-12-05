@@ -61,6 +61,7 @@ def test_export_schema_roundtrip(tmp_path):
     d0 = json.loads((tmp_path / "details" / "00.json").read_text(encoding="utf-8"))
     assert list(d0) == ["0"]
     assert d0["0"]["tmdbId"] == 1000 and len(d0["0"]["neighbours"]) == 20
+    assert d0["0"]["genres"] == films[0]["genres"]  # TMDB order, not alphabetical
     assert all(0 <= j < 30 for j in d0["0"]["neighbours"])
     assert (tmp_path / "vectors.bin").exists()
     assert json.loads((tmp_path / "people.json").read_text())["directors"][0]["name"] == "Dee"
