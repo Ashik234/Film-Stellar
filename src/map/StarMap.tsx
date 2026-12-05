@@ -108,6 +108,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       if (s.mode !== prev.mode || s.selection !== prev.selection || s.people !== prev.people || s.filters !== prev.filters)
         applyConstellation();
       if (s.hover !== prev.hover || s.selected !== prev.selected) dirty = true;
+      if (s.highlights !== prev.highlights) {
+        renderer.setLayer('highlights', s.highlights);
+        dirty = true;
+      }
       if (s.rays !== prev.rays) {
         renderer.setLayer('rays', s.rays);
         dirty = true;

@@ -3,6 +3,7 @@ import { getDetails } from '../data/lazy';
 import type { FilmDetails } from '../data/types';
 import { useStore } from '../store';
 import { WatchControls } from '../storage/WatchControls';
+import { PickButton } from '../taste/PickButton';
 import { Sheet } from '../ui/Sheet';
 import { FilmPanel, type PersonRole } from './FilmPanel';
 
@@ -50,7 +51,12 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
         onPerson={onPerson}
         onFilm={onFilm}
         onClose={close}
-        actions={<WatchControls tmdbId={cat.id[selected]} />}
+        actions={
+          <>
+            <WatchControls tmdbId={cat.id[selected]} />
+            <PickButton tmdbId={cat.id[selected]} />
+          </>
+        }
       />
     </Sheet>
   );

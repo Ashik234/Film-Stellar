@@ -5,6 +5,13 @@ import { EMPTY_FILTERS, type Filters } from './filters/predicate';
 
 export type Mode = 'off' | 'director' | 'actor' | 'genre';
 
+export interface Highlights {
+  cx: number;
+  cy: number;
+  to: number[];
+  from: number[];
+}
+
 export interface Rays {
   from: number;
   to: number[];
@@ -21,11 +28,12 @@ interface State {
   selected: number;
   mode: Mode;
   selection: string | null;
-  picks: number[];
   filters: Filters;
   setFilters: (f: Filters) => void;
   cameraRequest: CameraRequest | null;
   rays: Rays | null;
+  highlights: Highlights | null;
+  setHighlights: (h: Highlights | null) => void;
   /** Screen area covered by panels; camera moves frame content in the rest. */
   insets: Insets;
   setInsets: (i: Insets) => void;
@@ -49,11 +57,12 @@ export const useStore = create<State>((set, get) => ({
   selected: -1,
   mode: 'off',
   selection: null,
-  picks: [],
   filters: EMPTY_FILTERS,
   setFilters: (filters) => set({ filters }),
   cameraRequest: null,
   rays: null,
+  highlights: null,
+  setHighlights: (highlights) => set({ highlights }),
   insets: NO_INSETS,
   setInsets: (insets) => set({ insets }),
   setRays: (rays) => set({ rays }),

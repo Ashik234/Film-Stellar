@@ -3,7 +3,7 @@ import { starLabel } from '../data/util';
 import type { Camera } from './camera';
 import { bucketFor, regionColor, SpriteBank, RADIUS_BUCKETS } from './sprites';
 import { Sky } from './sky';
-import type { Rays } from '../store';
+import type { Highlights, Rays } from '../store';
 import type { Constellation } from '../constellations/modes';
 
 export interface ConstellationLayer {
@@ -42,6 +42,7 @@ export class Renderer {
   visibility: Float32Array;
   private rays: Rays | null = null;
   private con: ConstellationLayer | null = null;
+  private highlights: Highlights | null = null;
   private member = new Uint8Array(0);
 
   constructor(
@@ -67,8 +68,10 @@ export class Renderer {
 
   setLayer(name: 'rays', data: Rays | null): void;
   setLayer(name: 'constellation', data: ConstellationLayer | null): void;
-  setLayer(name: 'rays' | 'constellation', data: Rays | ConstellationLayer | null): void {
+  setLayer(name: 'highlights', data: Highlights | null): void;
+  setLayer(name: 'rays' | 'constellation' | 'highlights', data: Rays | ConstellationLayer | Highlights | null): void {
     if (name === 'rays') this.rays = data as Rays | null;
+    else if (name === 'highlights') this.highlights = data as Highlights | null;
     else {
       this.con = data as ConstellationLayer | null;
       this.member = new Uint8Array(this.cat.count);
@@ -96,6 +99,7 @@ export class Renderer {
     this.drawStars(cam, fs);
     if (cam.zoom > 4) this.drawStarLabels(cam);
     this.drawConstellationLabels(cam);
+    this.drawHighlights(cam);
     this.drawRing(cam, fs.selected, '#d9b56a', 6, 1.5);
     this.drawRing(cam, fs.hover, '#ffffff', 5, 1);
   }
@@ -187,6 +191,45 @@ export class Renderer {
     ctx.setLineDash([5, 5]);
     ctx.lineDashOffset = fs.twinkle ? -fs.t * 18 : 0;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawHighlights(cam: Camera): void {
+    const h = this.highlights;
+    if (!h) return;
+    const { ctx, cat } = this;
+    const [x0, y0] = cam.toScreen(h.cx, h.cy);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(217,181,106,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([2, 6]);
+    for (const i of h.to) {
+      const [x1, y1] = cam.toScreen(cat.x[i], cat.y[i]);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.font = LABEL_FONT;
+    for (const i of h.to) {
+      const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
+      const r = starRadius(cat.size[i], cam.zoom) + 7;
+      ctx.strokeStyle = '#d9b56a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(240,235,220,0.95)';
+      ctx.fillText(starLabel(cat, i), x + r + 4, y + 4);
+    }
+    ctx.fillStyle = 'rgba(217,181,106,0.8)';
+    for (const p of h.from) {
+      const [x, y] = cam.toScreen(cat.x[p], cat.y[p]);
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 

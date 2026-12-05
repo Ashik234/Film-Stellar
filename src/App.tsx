@@ -4,6 +4,8 @@ import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
 import { FiltersBar } from './filters/FiltersBar';
 import { WatchlistDrawer } from './storage/WatchlistDrawer';
+import { TastePanel } from './taste/TastePanel';
+import { usePicks } from './taste/picks';
 import { useWatchlist } from './storage/watchlist';
 import { filtersActive } from './filters/predicate';
 import { setDataVersion } from './data/lazy';
@@ -22,10 +24,11 @@ export default function App() {
   const selected = useStore((s) => s.selected);
   const mode = useStore((s) => s.mode);
   const filters = useStore((s) => s.filters);
-  const [drawer, setDrawer] = useState<'filters' | 'watchlist' | null>(null);
+  const [drawer, setDrawer] = useState<'filters' | 'watchlist' | 'taste' | null>(null);
+  const pickCount = usePicks((s) => s.ids.length);
   const filtersOpen = drawer === 'filters';
   const watchCount = useWatchlist((s) => Object.keys(s.items).length);
-  const toggleDrawer = (d: 'filters' | 'watchlist') => setDrawer((cur) => (cur === d ? null : d));
+  const toggleDrawer = (d: 'filters' | 'watchlist' | 'taste') => setDrawer((cur) => (cur === d ? null : d));
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
   const [conOpen, setConOpen] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
@@ -42,7 +45,10 @@ export default function App() {
 
   // Phones have room for one sheet: a film takes over from the constellation panel.
   useEffect(() => {
-    if (!wide && selected >= 0) setConOpen(false);
+    if (!wide && selected >= 0) {
+      setConOpen(false);
+      setDrawer(null);
+    }
   }, [wide, selected]);
 
   // Tell the camera which parts of the screen panels cover, so it frames content in the rest.
@@ -85,6 +91,16 @@ export default function App() {
           </button>
           <button
             type="button"
+            className={`tool ${drawer === 'taste' ? 'on' : ''}`}
+            aria-pressed={drawer === 'taste'}
+            aria-label="Taste picks"
+            onClick={() => toggleDrawer('taste')}
+          >
+            <span aria-hidden="true">♡</span> <span className="tool-label">Taste</span>
+            {pickCount > 0 && <span className="badge">{pickCount}</span>}
+          </button>
+          <button
+            type="button"
             className={`tool ${drawer === 'watchlist' ? 'on' : ''}`}
             aria-pressed={drawer === 'watchlist'}
             aria-label="Watchlist"
@@ -106,8 +122,11 @@ export default function App() {
           </button>
         </div>
       </header>
+      <div className={`drawer-host ${wide && selected >= 0 ? 'beside-panel' : ''}`}>
       {filtersOpen && cat && <FiltersBar onClose={() => setDrawer(null)} />}
       {drawer === 'watchlist' && cat && <WatchlistDrawer onClose={() => setDrawer(null)} />}
+      {drawer === 'taste' && cat && <TastePanel onClose={() => setDrawer(null)} />}
+      </div>
       <Sheet open={conOpen && !!cat} side="left" label="Constellations" onClose={() => setConOpen(false)}>
         <ConstellationPanel />
       </Sheet>
