@@ -3,6 +3,8 @@ import { clickStar, openConstellation } from './constellations/actions';
 import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
 import { FiltersBar } from './filters/FiltersBar';
+import { WatchlistDrawer } from './storage/WatchlistDrawer';
+import { useWatchlist } from './storage/watchlist';
 import { filtersActive } from './filters/predicate';
 import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
@@ -20,7 +22,10 @@ export default function App() {
   const selected = useStore((s) => s.selected);
   const mode = useStore((s) => s.mode);
   const filters = useStore((s) => s.filters);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [drawer, setDrawer] = useState<'filters' | 'watchlist' | null>(null);
+  const filtersOpen = drawer === 'filters';
+  const watchCount = useWatchlist((s) => Object.keys(s.items).length);
+  const toggleDrawer = (d: 'filters' | 'watchlist') => setDrawer((cur) => (cur === d ? null : d));
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
   const [conOpen, setConOpen] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
@@ -74,9 +79,19 @@ export default function App() {
             className={`tool ${filtersOpen ? 'on' : ''} ${filtersActive(filters) ? 'live' : ''}`}
             aria-pressed={filtersOpen}
             aria-label="Filters"
-            onClick={() => setFiltersOpen((o) => !o)}
+            onClick={() => toggleDrawer('filters')}
           >
             <span aria-hidden="true">⚲</span> <span className="tool-label">Filters</span>
+          </button>
+          <button
+            type="button"
+            className={`tool ${drawer === 'watchlist' ? 'on' : ''}`}
+            aria-pressed={drawer === 'watchlist'}
+            aria-label="Watchlist"
+            onClick={() => toggleDrawer('watchlist')}
+          >
+            <span aria-hidden="true">☰</span> <span className="tool-label">Watchlist</span>
+            {watchCount > 0 && <span className="badge">{watchCount}</span>}
           </button>
           <button
             type="button"
@@ -91,7 +106,8 @@ export default function App() {
           </button>
         </div>
       </header>
-      {filtersOpen && cat && <FiltersBar onClose={() => setFiltersOpen(false)} />}
+      {filtersOpen && cat && <FiltersBar onClose={() => setDrawer(null)} />}
+      {drawer === 'watchlist' && cat && <WatchlistDrawer onClose={() => setDrawer(null)} />}
       <Sheet open={conOpen && !!cat} side="left" label="Constellations" onClose={() => setConOpen(false)}>
         <ConstellationPanel />
       </Sheet>

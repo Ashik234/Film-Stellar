@@ -220,3 +220,21 @@ button { font: inherit; color: inherit; }
 .gem-toggle .gem-title { font-weight: 600; }
 .gem-toggle .muted { font-size: 12px; }
 .gem-toggle.on { border-color: var(--gold); background: #1b1a14; }
+
+/* ---------- watchlist ---------- */
+.seg { display: inline-flex; margin-top: 12px; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+.seg-btn {
+  background: #151826; border: 0; border-right: 1px solid var(--line); padding: 6px 10px; font-size: 12px; cursor: pointer;
+  color: var(--muted); min-height: 32px;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { color: var(--text); }
+.seg-btn.on { background: var(--gold); color: #111; font-weight: 600; }
+.badge {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
+  border-radius: 9px; background: var(--gold); color: #111; font-size: 11px; font-weight: 700;
+}
+.wl-list { list-style: none; margin: 0; padding: 0; }
+@media (max-width: 719px) {
+  .seg-btn { min-height: 40px; padding: 6px 12px; }
+}
