@@ -95,7 +95,12 @@ export function TastePanel({ onClose }: { onClose: () => void }) {
       ) : (
         <button type="button" className="taste-card-body" onClick={() => open(i)}>
           {posters[i] ? (
-            <img src={posterUrl(posters[i], 'w185')} alt={`${cat.title[i]} poster`} loading="lazy" />
+            <img
+              src={posterUrl(posters[i], 'w185')}
+              alt={`${cat.title[i]} poster`}
+              loading="lazy"
+              onError={() => setPosters((p) => ({ ...p, [i]: '' }))}
+            />
           ) : (
             <div className="poster-ph taste-ph" aria-hidden="true">
               {cat.title[i].slice(0, 1)}

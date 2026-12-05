@@ -94,6 +94,11 @@ describe('fromFilm', () => {
     expect(MODES.actor.fromFilm(ctx, 1, d)).toBe('3');
   });
 
+  it('actor mode ignores people billed 6th or lower in this film (their constellation would not contain it)', () => {
+    const d = det({ cast: [{ id: 50, name: 'Lead', order: 0 }, { id: 2, name: 'Ava', order: 7 }] });
+    expect(MODES.actor.fromFilm(ctx, 1, d)).toBeNull();
+  });
+
   it('genre mode → first TMDB genre', () => {
     expect(MODES.genre.fromFilm(ctx, 0, det({ genres: ['Horror', 'Drama'] }))).toBe('Horror');
   });

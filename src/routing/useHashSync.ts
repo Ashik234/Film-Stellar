@@ -2,7 +2,29 @@ import { useEffect } from 'react';
 import { openConstellation } from '../constellations/actions';
 import { loadPeople } from '../data/lazy';
 import { useStore } from '../store';
+import type { Catalog } from '../data/types';
 import { formatRoute, parseHash, resolveRoute, routeFor } from './hashRoute';
+
+/**
+ * Applies location.hash to the store. 'people' re-runs (after people.json loads) only retry a link that
+ * could not be resolved yet (a person link) — never re-select/re-fly an already applied film link.
+ */
+export function createRouteApplier(cat: Catalog, getHash: () => string): (phase: 'hash' | 'people') => void {
+  let applied: string | null = null;
+  return (phase) => {
+    const hash = getHash();
+    if (phase === 'people' && hash === applied) return;
+    const st = useStore.getState();
+    const r = resolveRoute(parseHash(hash), cat, st.people);
+    if (!r) return;
+    applied = hash;
+    if (r.select !== undefined) {
+      st.select(r.select);
+      st.flyTo(r.select);
+    }
+    if (r.mode && r.selection && (r.mode !== st.mode || r.selection !== st.selection)) openConstellation(r.mode, r.selection);
+  };
+}
 
 /** Two-way sync between location.hash and the store. Unknown ids in a link are ignored. */
 export function useHashSync(): void {
@@ -10,16 +32,8 @@ export function useHashSync(): void {
 
   useEffect(() => {
     if (!cat) return;
-    const apply = () => {
-      const st = useStore.getState();
-      const r = resolveRoute(parseHash(location.hash), cat, st.people);
-      if (!r) return;
-      if (r.select !== undefined) {
-        st.select(r.select);
-        st.flyTo(r.select);
-      }
-      if (r.mode && r.selection && (r.mode !== st.mode || r.selection !== st.selection)) openConstellation(r.mode, r.selection);
-    };
+    const applyRoute = createRouteApplier(cat, () => location.hash);
+    const apply = () => applyRoute('hash');
     apply();
     window.addEventListener('hashchange', apply);
 
@@ -30,7 +44,7 @@ export function useHashSync(): void {
       loadPeople()
         .then((p) => {
           useStore.getState().setPeople(p);
-          apply();
+          applyRoute('people');
         })
         .catch(() => {
           /* constellations stay unavailable; the map still works */

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { MEDIA } from '../config/media';
 import type { Catalog, FilmDetails, People, PersonRef } from '../data/types';
 import { fmtRating, fmtRuntime, genresOf, posterUrl } from '../data/util';
@@ -51,7 +51,9 @@ function Names({
 export function FilmPanel({ cat, index: i, details, people, onPerson, onFilm, onClose, actions, extra }: FilmPanelProps) {
   const knownDirectors = useMemo(() => new Set(people?.directors.map((p) => p.id)), [people]);
   const knownActors = useMemo(() => new Set(people?.actors.map((p) => p.id)), [people]);
-  const poster = details ? posterUrl(details.poster) : '';
+  const [brokenPoster, setBrokenPoster] = useState('');
+  const url = details ? posterUrl(details.poster) : '';
+  const poster = url && url !== brokenPoster ? url : '';
   const runtime = details ? fmtRuntime(details.runtime) : '';
 
   return (
@@ -63,7 +65,13 @@ export function FilmPanel({ cat, index: i, details, people, onPerson, onFilm, on
         {!details ? (
           <div className="film-poster" aria-hidden="true" />
         ) : poster ? (
-          <img className="film-poster" src={poster} alt={`${cat.title[i]} poster`} loading="lazy" />
+          <img
+            className="film-poster"
+            src={poster}
+            alt={`${cat.title[i]} poster`}
+            loading="lazy"
+            onError={() => setBrokenPoster(poster)}
+          />
         ) : (
           <div className="film-poster poster-ph" data-testid="poster-placeholder" aria-hidden="true">
             {cat.title[i].slice(0, 1)}

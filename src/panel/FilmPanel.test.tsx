@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseCatalog } from '../data/catalog';
 import type { FilmDetails, MapJson, People } from '../data/types';
@@ -47,6 +47,13 @@ describe('FilmPanel', () => {
     render(<FilmPanel {...props} index={1} details={{ ...details, tmdbId: 807, poster: '/se7en.jpg' }} />);
     const img = screen.getByRole('img', { name: /poster/i }) as HTMLImageElement;
     expect(img.src).toContain('/w342/se7en.jpg');
+  });
+
+  it('falls back to the placeholder when the poster image fails to load', () => {
+    render(<FilmPanel {...props} index={1} details={{ ...details, tmdbId: 807, poster: '/gone.jpg' }} />);
+    fireEvent.error(screen.getByRole('img', { name: /poster/i }));
+    expect(screen.queryByRole('img', { name: /poster/i })).toBeNull();
+    expect(screen.getByTestId('poster-placeholder')).toBeTruthy();
   });
 
   it('cast member not in people index renders as text, not button', () => {

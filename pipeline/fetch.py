@@ -74,16 +74,26 @@ def fetch_details(client: TmdbClient, adapter: MediaAdapter, ids: list[int], ref
         except requests.HTTPError as e:
             if e.response is not None and e.response.status_code == 404:
                 return "missing"
-            raise
+            print(f"  failed {i}: {e}", flush=True)
+            return "failed"
+        except RuntimeError as e:  # retries exhausted; a rerun will try again
+            print(f"  failed {i}: {e}", flush=True)
+            return "failed"
         write_json_atomic(raw_dir / f"{i}.json", raw)
         return "fetched"
 
-    with ThreadPoolExecutor(workers) as pool:
+    pool = ThreadPoolExecutor(workers)
+    try:
         futures = [pool.submit(one, i) for i in todo]
         for n, f in enumerate(as_completed(futures), 1):
             stats[f.result()] += 1
             if n % 250 == 0:
                 print(f"  details {n}/{len(todo)}", flush=True)
+    except KeyboardInterrupt:
+        # Don't drain thousands of queued requests on Ctrl-C; finished files are already cached atomically.
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown()
     return stats
 
 
@@ -100,7 +110,7 @@ def run(media: str, limit: int | None = None, refresh: bool = False, today: date
     ids = list(dict.fromkeys(ids))  # de-dupe, keep order
 
     stats = fetch_details(client, adapter, ids, refresh)
-    print(f"details: cached {stats['cached']}, fetched {stats['fetched']}, missing {stats['missing']}")
+    print(f"details: cached {stats['cached']}, fetched {stats['fetched']}, missing {stats['missing']}, failed {stats['failed']}")
 
     raw_dir = config.cache_dir(media) / "tmdb"
     films, dropped = [], Counter()

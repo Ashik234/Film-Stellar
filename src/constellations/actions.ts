@@ -20,11 +20,14 @@ export function chooseMode(mode: Mode): void {
   openConstellation(mode, first ? first.key : null);
 }
 
+let clickSeq = 0;
+
 /**
  * A star click. With no mode: open the film. In a mode: jump to that film's director / top actor /
  * main genre — unless the film is already in the current constellation, in which case open it.
  */
 export async function clickStar(i: number): Promise<void> {
+  const mine = ++clickSeq; // a newer click (or any sync path below) makes older pending clicks stale
   const st = useStore.getState();
   if (i < 0) return;
   const { catalog: cat, people, mode, selection } = st;
@@ -33,10 +36,13 @@ export async function clickStar(i: number): Promise<void> {
   if (current?.members.includes(i)) return st.select(i);
   try {
     const d = await getDetails(i);
+    // The details may land late: drop the result if the user clicked again or changed mode meanwhile.
+    const now = useStore.getState();
+    if (mine !== clickSeq || now.mode !== mode || now.selection !== selection) return;
     const key = MODES[mode].fromFilm({ cat, people }, i, d);
     if (key && key !== selection) openConstellation(mode, key);
     else st.select(i);
   } catch {
-    st.select(i);
+    if (mine === clickSeq) useStore.getState().select(i);
   }
 }

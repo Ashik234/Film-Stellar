@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
+from pathlib import Path
 
 import numpy as np
 
@@ -46,6 +48,23 @@ def _key(text: str) -> str:
     return hashlib.sha1(text.encode("utf-8")).hexdigest()
 
 
+def load_store(path: Path) -> dict[str, np.ndarray]:
+    with np.load(path) as z:
+        return dict(zip(z["keys"].tolist(), z["vecs"]))
+
+
+def save_store(path: Path, store: dict[str, np.ndarray]) -> None:
+    """Write the text-hash → vector cache atomically, so an interrupted run never leaves a corrupt .npz."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "wb") as fh:  # a handle stops numpy appending ".npz" to the temp name
+            np.savez(fh, keys=np.array(list(store.keys())), vecs=np.stack(list(store.values())))
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
 def run(media: str) -> np.ndarray:
     cache = config.cache_dir(media)
     films = read_json(cache / "films.json")
@@ -55,15 +74,14 @@ def run(media: str) -> np.ndarray:
     store_path = cache / "embed_cache.npz"
     store: dict[str, np.ndarray] = {}
     if store_path.exists():
-        with np.load(store_path) as z:
-            store = dict(zip(z["keys"].tolist(), z["vecs"]))
+        store = load_store(store_path)
     missing = [i for i, k in enumerate(keys) if k not in store]
     print(f"embed: {len(texts)} films, {len(texts) - len(missing)} cached, {len(missing)} to encode")
     if missing:
         new = embed([texts[i] for i in missing])
         for i, v in zip(missing, new):
             store[keys[i]] = v
-        np.savez(store_path, keys=np.array(list(store.keys())), vecs=np.stack(list(store.values())))
+        save_store(store_path, store)
 
     vecs = np.stack([store[k] for k in keys]).astype(np.float32)
     np.save(cache / "embeddings.npy", vecs)

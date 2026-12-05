@@ -96,3 +96,39 @@ def test_atomic_write_roundtrip(tmp_path):
     pio.write_json_atomic(target, {"a": [1, 2]})
     assert pio.read_json(target) == {"a": [1, 2]}
     assert json.loads(target.read_text(encoding="utf-8")) == {"a": [1, 2]}
+
+
+class FakeClient:
+    def __init__(self, fail_ids=(), interrupt_id=None):
+        self.fail_ids = set(fail_ids)
+        self.interrupt_id = interrupt_id
+        self.calls = 0
+
+    def get(self, path, **params):
+        self.calls += 1
+        i = int(path.rsplit("/", 1)[1])
+        if i == self.interrupt_id:
+            raise KeyboardInterrupt
+        if i in self.fail_ids:
+            raise RuntimeError(f"TMDB request failed after retries: {path}")
+        return {"id": i}
+
+
+def test_fetch_details_counts_persistent_failures_and_continues(tmp_path, monkeypatch):
+    from pipeline import config, fetch
+
+    monkeypatch.setattr(config, "cache_dir", lambda media: tmp_path / media)
+    client = FakeClient(fail_ids={2})
+    stats = fetch.fetch_details(client, MovieAdapter(), [1, 2, 3], refresh=False, workers=2)
+    assert stats["failed"] == 1 and stats["fetched"] == 2
+    assert sorted(p.name for p in (tmp_path / "movie" / "tmdb").iterdir()) == ["1.json", "3.json"]
+
+
+def test_fetch_details_ctrl_c_cancels_queued_requests(tmp_path, monkeypatch):
+    from pipeline import config, fetch
+
+    monkeypatch.setattr(config, "cache_dir", lambda media: tmp_path / media)
+    client = FakeClient(interrupt_id=1)
+    with pytest.raises(KeyboardInterrupt):
+        fetch.fetch_details(client, MovieAdapter(), list(range(1, 200)), refresh=False, workers=1)
+    assert client.calls < 20  # queued work was cancelled, not drained

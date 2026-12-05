@@ -35,3 +35,25 @@ def test_build_text_caps_cast_at_5_and_keywords_at_20():
     t = build_text({**FILM, "cast": cast, "keywords": kws})
     assert "Starring A0, A1, A2, A3, A4." in t and "A5" not in t
     assert "k19" in t and "k20" not in t
+
+
+def test_save_store_is_atomic(tmp_path, monkeypatch):
+    import numpy as np
+    import pytest
+
+    from pipeline import embed
+
+    path = tmp_path / "embed_cache.npz"
+    embed.save_store(path, {"a": np.ones(3, dtype=np.float32)})
+    good = path.read_bytes()
+
+    def boom(fh, **kw):
+        fh.write(b"PK\x03\x04 partial")
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(embed.np, "savez", boom)
+    with pytest.raises(RuntimeError):
+        embed.save_store(path, {"b": np.zeros(3, dtype=np.float32)})
+    assert path.read_bytes() == good  # previous cache untouched
+    assert [p.name for p in tmp_path.iterdir()] == ["embed_cache.npz"]  # no temp left behind
+    assert set(embed.load_store(path)) == {"a"}

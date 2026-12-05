@@ -33,6 +33,8 @@ export interface ModeDef {
 }
 
 export const GENRE_CAP = 150;
+/** Actor constellations count only top-billed roles (pipeline people index uses the same cut). */
+export const TOP_BILLED = 5;
 const GENRE_LABELS = 12;
 const EMPTY: Constellation = { members: [], edges: [], labels: [], ordered: [] };
 
@@ -65,7 +67,8 @@ function personMode(key: 'director' | 'actor', label: string, pick: (p: People) 
     fromFilm: ({ people }, _i, d) => {
       if (!people) return null;
       const known = lookup(people);
-      const credits = key === 'director' ? d.directors : [...d.cast].sort((a, b) => a.order - b.order);
+      const credits =
+        key === 'director' ? d.directors : d.cast.filter((c) => c.order < TOP_BILLED).sort((a, b) => a.order - b.order);
       const hit = credits.find((c) => known.has(String(c.id)));
       return hit ? String(hit.id) : null;
     },
