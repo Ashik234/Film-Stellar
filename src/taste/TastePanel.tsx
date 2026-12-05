@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getDetails, loadVectors } from '../data/lazy';
 import type { Vectors } from '../data/types';
 import { posterUrl } from '../data/util';
-import { useWatchlist } from '../storage/watchlist';
+import { useWatchlist, watchedKey } from '../storage/watchlist';
 import { useStore } from '../store';
 import { usePicks } from './picks';
 import { MAX_PICKS, pickPair, rankAll, scoreAll, tasteVector, type Pair } from './rank';
@@ -10,7 +10,7 @@ import { MAX_PICKS, pickPair, rankAll, scoreAll, tasteVector, type Pair } from '
 export function TastePanel({ onClose }: { onClose: () => void }) {
   const cat = useStore((s) => s.catalog);
   const ids = usePicks((s) => s.ids);
-  const watched = useWatchlist((s) => s.items);
+  const watched = useWatchlist((s) => watchedKey(s.items));
   const [vecs, setVecs] = useState<Vectors | null>(null);
   const [error, setError] = useState(false);
   const [shown, setShown] = useState<Set<number>>(new Set());
@@ -38,8 +38,7 @@ export function TastePanel({ onClose }: { onClose: () => void }) {
     if (!cat || !vecs || picks.length === 0) return null;
     const q = tasteVector(vecs.data, vecs.dim, picks);
     const exclude = new Set(picks);
-    for (const [id, st] of Object.entries(watched)) {
-      if (st !== 'watched') continue;
+    for (const id of watched ? watched.split(',') : []) {
       const i = cat.byTmdbId.get(Number(id));
       if (i !== undefined) exclude.add(i);
     }

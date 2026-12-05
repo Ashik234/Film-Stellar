@@ -2,6 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const SNAPS = [0.4, 0.9];
 
+/** Open sheets, most recent last: Escape closes only the top one. */
+const stack: { close: () => void }[] = [];
+const isTyping = (t: EventTarget | null) =>
+  t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable);
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || isTyping(e.target) || stack.length === 0) return;
+    stack[stack.length - 1].close();
+  });
+}
+
 export function useMediaQuery(q: string): boolean {
   const [m, setM] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
@@ -32,12 +43,17 @@ export function Sheet({ open, onClose, label, side = 'right', children }: Props)
     if (open) setSnap(SNAPS[0]);
   }, [open]);
 
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+    const entry = { close: () => closeRef.current() };
+    stack.push(entry);
+    return () => {
+      const k = stack.indexOf(entry);
+      if (k >= 0) stack.splice(k, 1);
+    };
+  }, [open]);
 
   if (!open) return null;
 

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { NO_INSETS, type Bounds, type CameraState, type Insets } from './map/camera';
+import type { Bounds, CameraState } from './map/camera';
 import type { Catalog, People } from './data/types';
 import { EMPTY_FILTERS, type Filters } from './filters/predicate';
 
@@ -34,9 +34,9 @@ interface State {
   rays: Rays | null;
   highlights: Highlights | null;
   setHighlights: (h: Highlights | null) => void;
-  /** Screen area covered by panels; camera moves frame content in the rest. */
-  insets: Insets;
-  setInsets: (i: Insets) => void;
+  /** Constellation panel open (affects camera framing via insetsFor). */
+  conOpen: boolean;
+  setConOpen: (open: boolean) => void;
   setRays: (r: Rays | null) => void;
   setCatalog: (c: Catalog) => void;
   setPeople: (p: People) => void;
@@ -63,8 +63,8 @@ export const useStore = create<State>((set, get) => ({
   rays: null,
   highlights: null,
   setHighlights: (highlights) => set({ highlights }),
-  insets: NO_INSETS,
-  setInsets: (insets) => set({ insets }),
+  conOpen: typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1000px)').matches,
+  setConOpen: (conOpen) => set({ conOpen }),
   setRays: (rays) => set({ rays }),
   setCatalog: (catalog) => set({ catalog }),
   setPeople: (people) => set({ people }),
