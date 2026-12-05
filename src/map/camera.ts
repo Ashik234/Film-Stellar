@@ -9,6 +9,15 @@ export interface Bounds {
   maxY: number;
 }
 
+export interface Insets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export const NO_INSETS: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+
 export interface CameraState {
   cx: number;
   cy: number;
@@ -65,13 +74,21 @@ export class Camera implements CameraState {
     this.clamp();
   }
 
-  fit(b: Bounds, padPx: number): CameraState {
+  /** Camera that frames bounds inside the part of the viewport not covered by panels (insets). */
+  fit(b: Bounds, padPx: number, inset: Insets = NO_INSETS): CameraState {
     const bw = Math.max(b.maxX - b.minX, 1e-6);
     const bh = Math.max(b.maxY - b.minY, 1e-6);
-    const avW = Math.max(1, this.width - 2 * padPx);
-    const avH = Math.max(1, this.height - 2 * padPx);
+    const avW = Math.max(1, this.width - inset.left - inset.right - 2 * padPx);
+    const avH = Math.max(1, this.height - inset.top - inset.bottom - 2 * padPx);
     const zoom = clampZoom(Math.min(avW / bw, avH / bh) / this.baseScale);
-    return { cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2, zoom };
+    return this.pointAt((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, zoom, inset);
+  }
+
+  /** Camera that puts world (wx, wy) at the centre of the uncovered area at the given zoom. */
+  pointAt(wx: number, wy: number, zoom: number, inset: Insets = NO_INSETS): CameraState {
+    const z = clampZoom(zoom);
+    const s = this.baseScale * z;
+    return { cx: wx - (inset.left - inset.right) / 2 / s, cy: wy - (inset.top - inset.bottom) / 2 / s, zoom: z };
   }
 
   /** Keep the view centre within the world (plus a margin) so the sky can't be lost. */

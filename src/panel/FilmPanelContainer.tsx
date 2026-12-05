@@ -5,7 +5,7 @@ import { useStore } from '../store';
 import { Sheet } from '../ui/Sheet';
 import { FilmPanel, type PersonRole } from './FilmPanel';
 
-export function FilmPanelContainer() {
+export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, id: number) => void }) {
   const cat = useStore((s) => s.catalog);
   const selected = useStore((s) => s.selected);
   const people = useStore((s) => s.people);
@@ -34,9 +34,6 @@ export function FilmPanelContainer() {
     const st = useStore.getState();
     st.select(i);
     st.flyTo(i);
-  }, []);
-  const onPerson = useCallback((role: PersonRole, id: number) => {
-    useStore.getState().setConstellation(role, String(id));
   }, []);
 
   if (!cat || selected < 0) return null;

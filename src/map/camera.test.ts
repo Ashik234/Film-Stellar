@@ -76,4 +76,26 @@ describe('Camera', () => {
     expect(t.zoom).toBeLessThanOrEqual(40);
     expect(t.cx).toBe(5);
   });
+
+  it('fit with insets centres the bounds in the uncovered area', () => {
+    const c = cam();
+    const b = { minX: 400, minY: 400, maxX: 420, maxY: 420 };
+    const t = c.fit(b, 40, { left: 300, right: 0, top: 0, bottom: 0 });
+    const probe = new Camera();
+    probe.resize(800, 600);
+    Object.assign(probe, t);
+    const [mx] = probe.toScreen(410, 410);
+    expect(mx).toBeCloseTo(300 + 500 / 2, 3);
+    const [ax] = probe.toScreen(b.minX, b.minY);
+    expect(ax).toBeGreaterThanOrEqual(339.9);
+  });
+
+  it('pointAt offsets the centre for insets', () => {
+    const c = cam();
+    const t = c.pointAt(500, 500, 4, { left: 0, right: 400, top: 0, bottom: 0 });
+    const probe = new Camera();
+    probe.resize(800, 600);
+    Object.assign(probe, t);
+    expect(probe.toScreen(500, 500)[0]).toBeCloseTo(200, 3);
+  });
 });

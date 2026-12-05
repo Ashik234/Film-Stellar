@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { openConstellation } from '../constellations/actions';
 import { loadPeople } from '../data/lazy';
 import { useStore } from '../store';
 import { formatRoute, parseHash, resolveRoute, routeFor } from './hashRoute';
@@ -17,7 +18,7 @@ export function useHashSync(): void {
         st.select(r.select);
         st.flyTo(r.select);
       }
-      if (r.mode && r.selection) st.setConstellation(r.mode, r.selection);
+      if (r.mode && r.selection && (r.mode !== st.mode || r.selection !== st.selection)) openConstellation(r.mode, r.selection);
     };
     apply();
     window.addEventListener('hashchange', apply);

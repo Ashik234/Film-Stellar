@@ -115,7 +115,8 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       }
       const req = s.cameraRequest;
       if (!req || req === prev.cameraRequest) return;
-      const to = req.kind === 'point' ? { cx: req.cx, cy: req.cy, zoom: req.zoom } : cam.fit(req.bounds, 120);
+      const to =
+        req.kind === 'point' ? cam.pointAt(req.cx, req.cy, req.zoom, s.insets) : cam.fit(req.bounds, 100, s.insets);
       velocity = { x: 0, y: 0 };
       tween = { from: { cx: cam.cx, cy: cam.cy, zoom: cam.zoom }, to, start: performance.now() };
     });

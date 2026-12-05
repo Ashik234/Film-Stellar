@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { clickStar, openConstellation } from './constellations/actions';
+import { ConstellationPanel } from './constellations/ConstellationPanel';
 import { loadCatalog } from './data/catalog';
 import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
@@ -7,12 +9,17 @@ import { useHashSync } from './routing/useHashSync';
 import { SearchBox } from './search/SearchBox';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
+import { Sheet, useMediaQuery } from './ui/Sheet';
 
 if (import.meta.env.DEV) (window as unknown as { __fs: typeof useStore }).__fs = useStore;
 
 export default function App() {
   const cat = useStore((s) => s.catalog);
+  const selected = useStore((s) => s.selected);
+  const mode = useStore((s) => s.mode);
+  const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
+  const [conOpen, setConOpen] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
   useHashSync();
 
   useEffect(() => {
@@ -24,12 +31,31 @@ export default function App() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
-  const onStarClick = (i: number) => useStore.getState().select(i);
+  // Phones have room for one sheet: a film takes over from the constellation panel.
+  useEffect(() => {
+    if (!wide && selected >= 0) setConOpen(false);
+  }, [wide, selected]);
+
+  // Tell the camera which parts of the screen panels cover, so it frames content in the rest.
+  useEffect(() => {
+    const sheetUp = !wide && (conOpen || selected >= 0);
+    useStore.getState().setInsets({
+      top: 60,
+      left: wide && conOpen ? 324 : 0,
+      right: wide && selected >= 0 ? 404 : 0,
+      bottom: sheetUp ? Math.round(window.innerHeight * 0.4) : 24,
+    });
+  }, [wide, conOpen, selected]);
+
+  const onPerson = (kind: 'director' | 'actor', id: number) => {
+    useStore.getState().select(-1);
+    openConstellation(kind, String(id));
+  };
 
   return (
     <div className="app">
       {cat ? (
-        <StarMap cat={cat} onStarClick={onStarClick} />
+        <StarMap cat={cat} onStarClick={clickStar} />
       ) : (
         <div className="loading">{error ? `Could not load the sky: ${error}` : 'Charting the sky…'}</div>
       )}
@@ -37,9 +63,25 @@ export default function App() {
         <h1 className="wordmark">
           Film<span>stellar</span>
         </h1>
-        <SearchBox onPerson={(kind, id) => useStore.getState().setConstellation(kind, String(id))} />
+        <SearchBox onPerson={onPerson} />
+        <div className="toolbar">
+          <button
+            type="button"
+            className={`tool ${conOpen ? 'on' : ''} ${mode !== 'off' ? 'live' : ''}`}
+            aria-pressed={conOpen}
+            onClick={() => {
+              if (!wide) useStore.getState().select(-1);
+              setConOpen((o) => !o);
+            }}
+          >
+            <span aria-hidden="true">✦</span> <span className="tool-label">Constellations</span>
+          </button>
+        </div>
       </header>
-      <FilmPanelContainer />
+      <Sheet open={conOpen && !!cat} side="left" label="Constellations" onClose={() => setConOpen(false)}>
+        <ConstellationPanel />
+      </Sheet>
+      <FilmPanelContainer onPerson={onPerson} />
       <Footer />
     </div>
   );

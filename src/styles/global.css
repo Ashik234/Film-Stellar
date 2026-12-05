@@ -149,3 +149,48 @@ button { font: inherit; color: inherit; }
   .wordmark { font-size: 22px; }
   .search { flex: 1 1 auto; }
 }
+
+/* ---------- toolbar ---------- */
+.toolbar { display: flex; gap: 8px; margin-left: auto; }
+.tool {
+  height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: rgba(15, 17, 25, .85); color: var(--text); cursor: pointer; font-size: 13px; white-space: nowrap;
+}
+.tool:hover { border-color: #3b4157; }
+.tool.on { border-color: rgba(217, 181, 106, .7); color: var(--gold); }
+.tool.live span[aria-hidden] { color: var(--gold); text-shadow: 0 0 8px rgba(217, 181, 106, .8); }
+@media (max-width: 719px) {
+  .tool { padding: 0 11px; min-width: 44px; }
+  .tool-label { display: none; }
+}
+
+/* ---------- constellation panel ---------- */
+.con-title { margin-top: 0; }
+.con-chips { margin-bottom: 12px; }
+.con-hint { color: var(--muted); margin: 0 0 12px; font-size: 13px; }
+.con-filter {
+  width: 100%; height: 34px; padding: 0 10px; margin-bottom: 8px; border-radius: 8px;
+  border: 1px solid var(--line); background: #151826; color: var(--text); font: inherit; font-size: 13px; outline: none;
+}
+.con-filter:focus { border-color: rgba(217, 181, 106, .6); }
+.vlist { overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; }
+.person {
+  width: 100%; height: 32px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  text-align: left; border: 1px solid transparent; background: none; color: var(--text);
+  padding: 0 8px; border-radius: 6px; cursor: pointer; font-size: 13px;
+}
+.person:hover { background: #171a28; }
+.person.on { border-color: var(--gold); background: #1b1a14; }
+.person-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person .muted { font-size: 12px; flex: none; }
+.career { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+.career b { color: var(--text); font-weight: 600; display: block; margin-bottom: 4px; }
+.career-list { list-style: none; margin: 0; padding: 0; }
+.career-list button {
+  background: none; border: 0; padding: 3px 0; color: var(--muted); cursor: pointer; text-align: left; font-size: 12.5px;
+}
+.career-list button:hover { color: var(--text); }
+@media (max-width: 719px) {
+  .person { height: 40px; }
+  .career-list button { padding: 8px 0; }
+}
