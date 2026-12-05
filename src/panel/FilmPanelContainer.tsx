@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { getDetails, loadCollections, loadLocations } from '../data/lazy';
 import { indexCollections, type Collection } from '../franchise/collections';
 import { FranchiseSection } from '../franchise/FranchiseSection';
+import { JourneyPicker } from '../journey/JourneyPicker';
 import type { FilmDetails, Loc } from '../data/types';
 import { useStore } from '../store';
 import { WatchControls } from '../storage/WatchControls';
@@ -71,6 +72,7 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
         onClose={close}
         extra={
           <>
+            <JourneyPicker key={selected} cat={cat} from={selected} />
             <FranchiseSection cat={cat} collection={collection} current={selected} onFilm={onFilm} />
             <LocationsSection locs={locations?.[String(selected)] ?? []} />
           </>

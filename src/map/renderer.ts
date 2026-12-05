@@ -2,7 +2,7 @@ import type { Constellation } from '../constellations/modes';
 import type { Catalog } from '../data/types';
 import { starLabel } from '../data/util';
 import type { SkyRings } from '../storage/mySky';
-import type { Highlights, Rays } from '../store';
+import type { Highlights, JourneyState, Rays } from '../store';
 import type { Camera } from './camera';
 import { Sky } from './sky';
 import { bucketFor, drawSize, RADIUS_BUCKETS, regionColor, SpriteAtlas } from './sprites';
@@ -67,6 +67,9 @@ export class Renderer {
   private highlights: Highlights | null = null;
   private mine: SkyRings | null = null;
   private franchise: number[] | null = null;
+  private journey: JourneyState | null = null;
+  /** Journey stops carry their own labels: the ambient star labels skip them. */
+  private journeyStop = new Set<number>();
   private member = new Uint8Array(0);
   /** Brightest stars per region: drawn live with their own twinkle phase, kept out of the cache. */
   private twinkler: Uint8Array;
@@ -117,11 +120,16 @@ export class Renderer {
   setLayer(name: 'highlights', data: Highlights | null): void;
   setLayer(name: 'mine', data: SkyRings | null): void;
   setLayer(name: 'franchise', data: number[] | null): void;
+  setLayer(name: 'journey', data: JourneyState | null): void;
   setLayer(
-    name: 'rays' | 'constellation' | 'highlights' | 'mine' | 'franchise',
-    data: Rays | ConstellationLayer | Highlights | SkyRings | number[] | null,
+    name: 'rays' | 'constellation' | 'highlights' | 'mine' | 'franchise' | 'journey',
+    data: Rays | ConstellationLayer | Highlights | SkyRings | number[] | JourneyState | null,
   ): void {
     if (name === 'rays') this.rays = data as Rays | null;
+    else if (name === 'journey') {
+      this.journey = data as JourneyState | null;
+      this.journeyStop = new Set(this.journey?.path ?? []);
+    }
     else if (name === 'franchise') this.franchise = data as number[] | null;
     else if (name === 'mine') this.mine = data as SkyRings | null;
     else if (name === 'highlights') this.highlights = data as Highlights | null;
@@ -172,6 +180,7 @@ export class Renderer {
     if (cam.zoom > 4) this.drawStarLabels(cam);
     this.drawConstellationLabels(cam);
     this.drawHighlights(cam);
+    this.drawJourney(cam);
     this.drawMine(cam);
     this.drawRing(cam, fs.selected, '#d9b56a', 6, 1.5);
     this.drawRing(cam, fs.hover, '#ffffff', 5, 1);
@@ -450,7 +459,7 @@ export class Renderer {
     ctx.fillStyle = 'rgba(233,230,223,0.62)';
     let placed = 0;
     for (let i = 0; i < cat.count && placed < 60; i++) {
-      if (this.visibility[i] < 0.5 || (this.con && this.member[i])) continue;
+      if (this.visibility[i] < 0.5 || (this.con && this.member[i]) || this.journeyStop.has(i)) continue;
       const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
       if (x < 0 || y < 12 || x > w - 40 || y > h) continue;
       const cell = Math.floor(y / CH) * cols + Math.floor(x / CW);
@@ -489,6 +498,47 @@ export class Renderer {
       ctx.arc(x, y, starRadius(cat.size[i], cam.zoom) + 2.5, 0, Math.PI * 2);
       ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  /** A journey: glowing coral path with numbered, labelled stops. */
+  private drawJourney(cam: Camera): void {
+    const j = this.journey;
+    if (!j || j.path.length < 2) return;
+    const { ctx, cat } = this;
+    const pts = j.path.map((i) => cam.toScreen(cat.x[i], cat.y[i]));
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const passes: [number, number][] = [
+      [7, 0.16],
+      [1.8, 0.95],
+    ];
+    for (const [w, a] of passes) {
+      ctx.strokeStyle = `rgba(255, 158, 122, ${a})`;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    }
+    ctx.textBaseline = 'middle';
+    pts.forEach(([x, y], k) => {
+      ctx.fillStyle = 'rgba(10, 12, 20, 0.92)';
+      ctx.strokeStyle = 'rgba(255, 158, 122, 0.95)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = '600 10px "Inter Tight", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffd9c9';
+      ctx.fillText(String(k + 1), x, y + 0.5);
+      ctx.font = LABEL_FONT;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(255, 228, 216, 0.92)';
+      ctx.fillText(starLabel(cat, j.path[k]), x + 13, y);
+    });
     ctx.restore();
   }
 

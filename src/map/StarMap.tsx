@@ -137,6 +137,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
         renderer.setLayer('highlights', s.highlights);
         dirty = true;
       }
+      if (s.journey !== prev.journey) {
+        renderer.setLayer('journey', s.journey);
+        dirty = true;
+      }
       if (s.franchise !== prev.franchise) {
         renderer.setLayer('franchise', s.franchise);
         dirty = true;
@@ -149,7 +153,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       if (!req || req === prev.cameraRequest) return;
       const insets = insetsFor({
         wide: window.matchMedia('(min-width: 720px)').matches,
-        conOpen: s.conOpen,
+        conOpen: s.conOpen || !!s.journey,
         filmOpen: s.selected >= 0,
         vh: window.innerHeight,
       });

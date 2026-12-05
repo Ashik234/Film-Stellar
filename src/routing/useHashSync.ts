@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { openConstellation } from '../constellations/actions';
+import { clearJourney, startJourney } from '../journey/actions';
 import { loadPeople } from '../data/lazy';
 import { useStore } from '../store';
 import type { Catalog } from '../data/types';
@@ -18,6 +19,12 @@ export function createRouteApplier(cat: Catalog, getHash: () => string): (phase:
     const r = resolveRoute(parseHash(hash), cat, st.people);
     if (!r) return;
     applied = hash;
+    if (r.journey) {
+      const j = st.journey;
+      if (!j || j.from !== r.journey.from || j.to !== r.journey.to) void startJourney(r.journey.from, r.journey.to);
+      return;
+    }
+    if (st.journey) clearJourney(); // the link moved on from the journey
     if (r.select !== undefined) {
       st.select(r.select);
       st.flyTo(r.select);
@@ -55,8 +62,14 @@ export function useHashSync(): void {
     });
 
     const unsub = useStore.subscribe((s, prev) => {
-      if (s.selected === prev.selected && s.mode === prev.mode && s.selection === prev.selection) return;
-      const h = formatRoute(routeFor(cat, s.selected, s.mode, s.selection));
+      if (
+        s.selected === prev.selected &&
+        s.mode === prev.mode &&
+        s.selection === prev.selection &&
+        s.journey === prev.journey
+      )
+        return;
+      const h = formatRoute(routeFor(cat, s.selected, s.mode, s.selection, s.journey));
       if (h !== location.hash && !(h === '' && location.hash === '')) {
         history.replaceState(null, '', h || location.pathname + location.search);
       }

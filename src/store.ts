@@ -12,6 +12,14 @@ export interface Highlights {
   from: number[];
 }
 
+export interface JourneyState {
+  from: number;
+  to: number;
+  status: 'loading' | 'ready' | 'none' | 'error';
+  path: number[];
+  sims: number[];
+}
+
 export interface Rays {
   from: number;
   to: number[];
@@ -38,6 +46,8 @@ interface State {
   /** The open film's collection, release order: drawn as a quiet silver line. */
   franchise: number[] | null;
   setFranchise: (f: number[] | null) => void;
+  journey: JourneyState | null;
+  setJourney: (j: JourneyState | null) => void;
   highlights: Highlights | null;
   setHighlights: (h: Highlights | null) => void;
   /** Constellation panel open (affects camera framing via insetsFor). */
@@ -71,6 +81,8 @@ export const useStore = create<State>((set, get) => ({
   rays: null,
   franchise: null,
   setFranchise: (franchise) => set({ franchise }),
+  journey: null,
+  setJourney: (journey) => set({ journey }),
   highlights: null,
   setHighlights: (highlights) => set({ highlights }),
   conOpen: typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1000px)').matches,
