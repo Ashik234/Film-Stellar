@@ -334,3 +334,16 @@ button { font: inherit; color: inherit; }
 .tour-skip { background: none; border: 1px solid transparent; color: var(--muted); }
 .tour-skip:hover { color: var(--text); }
 .tour-next { background: var(--gold); border: 1px solid var(--gold); color: #111; font-weight: 600; }
+
+/* ---------- scrollbars: slim, no arrows, quiet until hovered ---------- */
+* { scrollbar-width: thin; scrollbar-color: #2e3346 transparent; } /* Firefox */
+@supports selector(::-webkit-scrollbar) {
+  * { scrollbar-width: auto; scrollbar-color: auto; } /* let the WebKit rules below take over in Chrome/Safari */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: #2e3346; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: rgba(217, 181, 106, .55); }
+  ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; background: transparent; }
+}
