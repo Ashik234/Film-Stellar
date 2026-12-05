@@ -86,3 +86,20 @@ def test_each_kind_capped_to_the_top_providers():
 def test_provider_table_lists_only_exported_providers():
     t = {"videos": [], "providers": {"US": offers(rent=[(pid, pid) for pid in range(1, 12)])}}
     assert sorted(map(int, xt.provider_table([t], ["US"]))) == [1, 2, 3, 4, 5, 6]
+
+
+def test_no_providers_file_when_no_offers_were_fetched(tmp_path):
+    xt.write_watch(tmp_path, 3, {}, ["US"])
+    assert not (tmp_path / "providers.json").exists()  # the site hides the section instead of saying "not streaming"
+
+
+def test_export_uses_extras_only_when_some_were_cached(tmp_path, monkeypatch):
+    from pipeline import build, config
+
+    monkeypatch.setattr(config, "cache_dir", lambda media: tmp_path)
+    films = [{"id": 1}, {"id": 2}]
+    assert build._extras("movie", films) is None  # never fetched
+    (tmp_path / "extras").mkdir()
+    assert build._extras("movie", films) is None  # a run that created the folder but cached nothing
+    (tmp_path / "extras" / "2.json").write_text('{"videos": [], "providers": {}}', encoding="utf-8")
+    assert set(build._extras("movie", films)) == {1}

@@ -60,7 +60,14 @@ export function WatchSection({ tmdbId, entry, providers, country, onCountry }: P
                   const p = providers[String(id)];
                   if (!p) return null;
                   return (
-                    <a key={id} href={link} target="_blank" rel="noreferrer" title={p.name} aria-label={p.name}>
+                    <a
+                      key={id}
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      title={`${p.name} — watch options on TMDB`}
+                      aria-label={`${p.name} — watch options on TMDB (opens in a new tab)`}
+                    >
                       {p.logo ? <img src={posterUrl(p.logo, 'w92')} alt="" loading="lazy" /> : <span>{p.name}</span>}
                     </a>
                   );

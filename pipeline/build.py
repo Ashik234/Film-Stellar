@@ -40,8 +40,9 @@ def _extras(media: str, films: list[dict]) -> dict | None:
     """Where-to-watch data from `pipeline.extras`, when it has been fetched (None keeps old watch/ files)."""
     from .extras import load_trimmed
 
-    if not (config.cache_dir(media) / "extras").exists():
-        return None
+    xdir = config.cache_dir(media) / "extras"
+    if not xdir.exists() or next(xdir.glob("*.json"), None) is None:
+        return None  # never fetched, or a run that cached nothing: keep the published watch/ files
     return load_trimmed(media, films)
 
 

@@ -13,6 +13,8 @@ describe('locale → country', () => {
     expect(countryFromLocale(['hi-IN'])).toBe('IN');
     expect(countryFromLocale(['fr-CH', 'de-DE'])).toBe('DE'); // Switzerland isn't a market; Germany is
     expect(countryFromLocale(['pt-br'])).toBe('BR');
+    expect(countryFromLocale(['zh-Hant-JP'])).toBe('JP'); // script subtag before the region
+    expect(countryFromLocale(['es-419', 'es-MX'])).toBe('MX');
   });
 
   it('falls back to India when no locale names a supported region', () => {
@@ -43,7 +45,7 @@ describe('WatchSection', () => {
     render(<WatchSection tmdbId={27205} entry={entry} providers={providers} country="US" onCountry={() => {}} />);
     expect(screen.getByText('Stream')).toBeTruthy();
     expect(screen.getByText('Rent')).toBeTruthy();
-    const netflix = screen.getByRole('link', { name: 'Netflix' });
+    const netflix = screen.getByRole('link', { name: /^Netflix/ });
     expect(netflix.getAttribute('href')).toBe('https://www.themoviedb.org/movie/27205/watch?locale=US');
     expect(screen.getByText(/JustWatch/)).toBeTruthy();
   });
@@ -52,7 +54,7 @@ describe('WatchSection', () => {
     const onCountry = vi.fn();
     render(<WatchSection tmdbId={27205} entry={entry} providers={providers} country="IN" onCountry={onCountry} />);
     expect(screen.getByText('Not streaming in India right now.')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Netflix' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Netflix/ })).toBeNull();
     fireEvent.change(screen.getByRole('combobox', { name: 'Country' }), { target: { value: 'GB' } });
     expect(onCountry).toHaveBeenCalledWith('GB');
   });
@@ -69,6 +71,7 @@ describe('Trailer', () => {
     expect(container.querySelector('iframe')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Trailer/ }));
     const frame = container.querySelector('iframe')!;
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close trailer' })); // focus doesn't drop to <body>
     expect(frame.getAttribute('src')).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/abc123\?/);
     fireEvent.click(screen.getByRole('button', { name: 'Close trailer' }));
     expect(container.querySelector('iframe')).toBeNull();

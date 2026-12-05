@@ -30,7 +30,11 @@ export const menuName = (code: string) => countryName(code).replace(/^the /, '')
 /** Region of the first browser locale that names a supported market ("de-DE" → DE), else India. */
 export function countryFromLocale(locales: readonly string[] | undefined): string {
   for (const l of locales ?? []) {
-    const region = l.split(/[-_]/)[1]?.toUpperCase();
+    const region = l
+      .split(/[-_]/)
+      .slice(1)
+      .find((t) => /^[a-z]{2}$/i.test(t))
+      ?.toUpperCase();
     if (region && SUPPORTED.has(region)) return region;
   }
   return FALLBACK_COUNTRY;

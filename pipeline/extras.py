@@ -103,7 +103,12 @@ def write_watch(out: Path, count: int, trimmed: dict[int, dict], markets: list[s
             with_trailer += bool(e["t"])
     for c, body in chunks.items():
         (wdir / f"{c:02d}.json").write_text(_dump(body), encoding="utf-8")
-    (Path(out) / "providers.json").write_text(_dump(provider_table(list(trimmed.values()), markets)), encoding="utf-8")
+    table = provider_table(list(trimmed.values()), markets)
+    prov = Path(out) / "providers.json"
+    if table:
+        prov.write_text(_dump(table), encoding="utf-8")
+    elif prov.exists():
+        prov.unlink()  # no offers at all: the site hides the section rather than claim "not streaming"
     print(f"watch: {with_offers} films with offers in {len(markets)} markets, {with_trailer} with a trailer")
     return {"offers": with_offers, "trailers": with_trailer}
 
@@ -131,6 +136,10 @@ def run(media: str, refresh: bool = False, export: bool = True) -> None:
         subdir="extras", append="videos,watch/providers", transform=trim,
     )
     print(f"extras: cached {stats['cached']}, fetched {stats['fetched']}, missing {stats['missing']}, failed {stats['failed']}")
+    if stats["failed"]:
+        # Films without a cached response would be published as "not streaming". Rerun to fill the gaps.
+        print(f"NOT exporting: {stats['failed']} films failed. Rerun the same command (cached films are skipped).")
+        return
     if export:
         from .build import export_only
         export_only(media)

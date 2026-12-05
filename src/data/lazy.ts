@@ -71,7 +71,12 @@ export function getWatch(i: number): Promise<WatchEntry | null> {
 }
 
 /** Provider names + logos; null when this build has no where-to-watch data (the section stays hidden). */
-export const loadProviders = once<Providers | null>(() => getJSON<Providers>('providers.json').catch(() => null));
+export const loadProviders = once<Providers | null>(async () => {
+  const res = await fetch(url('providers.json'));
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`providers.json: HTTP ${res.status}`);
+  return (await res.json()) as Providers;
+});
 export const loadVectors = once<Vectors>(async () => {
   const res = await fetch(url('vectors.bin'));
   if (!res.ok) throw new Error(`vectors.bin: HTTP ${res.status}`);

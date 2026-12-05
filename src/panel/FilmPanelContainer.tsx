@@ -26,7 +26,8 @@ export function FilmPanelContainer({ onPerson }: { onPerson: (role: PersonRole, 
   const country = useWatchCountry((s) => s.country);
 
   useEffect(() => {
-    if (selected >= 0 && providers === undefined) loadProviders().then(setProviders, () => setProviders(null));
+    // A failed load stays `undefined`, so opening the next film tries again.
+    if (selected >= 0 && providers === undefined) loadProviders().then(setProviders, () => {});
   }, [selected, providers]);
 
   useEffect(() => {
