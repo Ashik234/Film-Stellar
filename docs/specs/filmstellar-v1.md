@@ -15,7 +15,7 @@ It takes its idea from tryanimatrix.vercel.app but shares none of its look, word
 - Everything precomputed offline. The site is static files only.
 
 ### Non-goals (v1)
-User accounts, any server or database, LLMs, model training, cinematographer and composer modes, palette-coloured stars, the decade time-lapse, TV series.
+User accounts, any server or database, LLMs, model training, palette-coloured stars, the decade time-lapse, TV series. (Cinematographer and composer modes were dropped at the owner's request on 2026-12-05.) Planned next updates are in `docs/roadmap.md`.
 
 ### Anti-goals (a failure even if it "works")
 - Copying Animatrix's visuals, copy or layout.
@@ -146,7 +146,7 @@ Films are referenced by **map index**, not TMDB id, everywhere except URLs and o
   - Lines are gold, dashed and glow (a stroke with shadowBlur, or a wide low-alpha pass under a thin pass).
   - `lineDashOffset` animates so the dashes crawl slowly along the line.
 - **Fitting the view:** the camera tweens to fit the constellation.
-- **Future modes:** the mode registry is `{key, label, listSource, build(selection) → {members, edges, labels}}`, so cinematographer and composer modes later plug in as new entries.
+- **Mode registry:** `{key, label, list, build(selection) → {members, edges, labels, ordered}, fromFilm}`, so a new mode is a new entry.
 
 ### Search
 - An instant fuzzy search (Fuse.js) over titles (with year) and people names. People names come from `people.json`, so people results appear once it has loaded.
