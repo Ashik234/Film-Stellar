@@ -1,0 +1,73 @@
+import type { Catalog, People } from '../data/types';
+import type { Mode } from '../store';
+
+export type Route =
+  | { kind: 'home' }
+  | { kind: 'film'; tmdbId: number }
+  | { kind: 'director' | 'actor'; personId: number }
+  | { kind: 'genre'; slug: string };
+
+export interface Resolved {
+  select?: number;
+  mode?: Exclude<Mode, 'off'>;
+  selection?: string;
+}
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const HOME: Route = { kind: 'home' };
+
+export function parseHash(h: string): Route {
+  const m = /^#\/(film|director|actor|genre)\/([^/?#]+)$/.exec(h);
+  if (!m) return HOME;
+  const [, kind, arg] = m;
+  if (kind === 'genre') return /^[a-z0-9-]+$/.test(arg) ? { kind, slug: arg } : HOME;
+  if (!/^\d+$/.test(arg)) return HOME;
+  const n = Number(arg);
+  return kind === 'film' ? { kind, tmdbId: n } : { kind: kind as 'director' | 'actor', personId: n };
+}
+
+export function formatRoute(r: Route): string {
+  switch (r.kind) {
+    case 'home':
+      return '';
+    case 'film':
+      return `#/film/${r.tmdbId}`;
+    case 'genre':
+      return `#/genre/${r.slug}`;
+    default:
+      return `#/${r.kind}/${r.personId}`;
+  }
+}
+
+export function resolveRoute(r: Route, cat: Catalog, people?: People | null): Resolved | null {
+  switch (r.kind) {
+    case 'home':
+      return {};
+    case 'film': {
+      const i = cat.byTmdbId.get(r.tmdbId);
+      return i === undefined ? null : { select: i };
+    }
+    case 'genre': {
+      const g = cat.genres.find((name) => slugify(name) === r.slug);
+      return g ? { mode: 'genre', selection: g } : null;
+    }
+    default: {
+      if (!people) return null;
+      const list = r.kind === 'director' ? people.directors : people.actors;
+      return list.some((p) => p.id === r.personId) ? { mode: r.kind, selection: String(r.personId) } : null;
+    }
+  }
+}
+
+/** The route that best describes the current view: a selected film wins over a constellation. */
+export function routeFor(cat: Catalog, selected: number, mode: Mode, selection: string | null): Route {
+  if (selected >= 0) return { kind: 'film', tmdbId: cat.id[selected] };
+  if (mode === 'genre' && selection) return { kind: 'genre', slug: slugify(selection) };
+  if ((mode === 'director' || mode === 'actor') && selection) return { kind: mode, personId: Number(selection) };
+  return HOME;
+}
