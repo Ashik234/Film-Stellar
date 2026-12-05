@@ -4,6 +4,11 @@ import type { Catalog, People } from './data/types';
 
 export type Mode = 'off' | 'director' | 'actor' | 'genre';
 
+export interface Rays {
+  from: number;
+  to: number[];
+}
+
 export type CameraRequest =
   | { kind: 'point'; cx: number; cy: number; zoom: number; seq: number }
   | { kind: 'bounds'; bounds: Bounds; seq: number };
@@ -17,6 +22,8 @@ interface State {
   selection: string | null;
   picks: number[];
   cameraRequest: CameraRequest | null;
+  rays: Rays | null;
+  setRays: (r: Rays | null) => void;
   setCatalog: (c: Catalog) => void;
   setPeople: (p: People) => void;
   setConstellation: (mode: Mode, selection: string | null) => void;
@@ -38,6 +45,8 @@ export const useStore = create<State>((set, get) => ({
   selection: null,
   picks: [],
   cameraRequest: null,
+  rays: null,
+  setRays: (rays) => set({ rays }),
   setCatalog: (catalog) => set({ catalog }),
   setPeople: (people) => set({ people }),
   setConstellation: (mode, selection) => set({ mode, selection: mode === 'off' ? null : selection }),

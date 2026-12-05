@@ -90,6 +90,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
 
     const unsub = useStore.subscribe((s, prev) => {
       if (s.hover !== prev.hover || s.selected !== prev.selected) dirty = true;
+      if (s.rays !== prev.rays) {
+        renderer.setLayer('rays', s.rays);
+        dirty = true;
+      }
       const req = s.cameraRequest;
       if (!req || req === prev.cameraRequest) return;
       const to = req.kind === 'point' ? { cx: req.cx, cy: req.cy, zoom: req.zoom } : cam.fit(req.bounds, 80);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadCatalog } from './data/catalog';
 import { setDataVersion } from './data/lazy';
 import { StarMap } from './map/StarMap';
+import { FilmPanelContainer } from './panel/FilmPanelContainer';
 import { useHashSync } from './routing/useHashSync';
 import { useStore } from './store';
 import { Footer } from './ui/Footer';
@@ -36,6 +37,7 @@ export default function App() {
           Film<span>stellar</span>
         </h1>
       </header>
+      <FilmPanelContainer />
       <Footer />
     </div>
   );

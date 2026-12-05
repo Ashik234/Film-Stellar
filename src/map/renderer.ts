@@ -3,6 +3,7 @@ import { starLabel } from '../data/util';
 import type { Camera } from './camera';
 import { bucketFor, regionColor, SpriteBank, RADIUS_BUCKETS } from './sprites';
 import { Sky } from './sky';
+import type { Rays } from '../store';
 
 export interface FrameState {
   t: number; // seconds
@@ -28,6 +29,7 @@ export class Renderer {
   private height = 1;
   private dpr = 1;
   visibility: Float32Array;
+  private rays: Rays | null = null;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -50,6 +52,10 @@ export class Renderer {
     this.sprites = new SpriteBank(this.dpr);
   }
 
+  setLayer(name: 'rays', data: Rays | null): void {
+    if (name === 'rays') this.rays = data;
+  }
+
   setVisibility(alpha: Float32Array): void {
     this.visibility = alpha;
   }
@@ -60,6 +66,7 @@ export class Renderer {
     const s = cam.scale;
     this.sky.draw(ctx, w, h, fs.t, cam.cx * s, cam.cy * s, fs.twinkle);
     this.drawRegionLabels(cam);
+    this.drawRays(cam);
     this.drawStars(cam, fs);
     if (cam.zoom > 4) this.drawStarLabels(cam);
     this.drawRing(cam, fs.selected, '#d9b56a', 6, 1.5);
@@ -110,6 +117,26 @@ export class Renderer {
       ctx.drawImage(sprite, x - d / 2, y - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
+  }
+
+  private drawRays(cam: Camera): void {
+    const r = this.rays;
+    if (!r || r.from < 0) return;
+    const { ctx, cat } = this;
+    const [x0, y0] = cam.toScreen(cat.x[r.from], cat.y[r.from]);
+    ctx.lineWidth = 1;
+    for (let k = 0; k < r.to.length; k++) {
+      const j = r.to[k];
+      const [x1, y1] = cam.toScreen(cat.x[j], cat.y[j]);
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, 'rgba(138,180,255,0.42)');
+      g.addColorStop(1, 'rgba(138,180,255,0.06)');
+      ctx.strokeStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
   }
 
   private drawStarLabels(cam: Camera): void {
