@@ -40,6 +40,7 @@ export default function App() {
     loadCatalog()
       .then((c) => {
         setDataVersion(c.built);
+        usePicks.getState().prune((id) => c.byTmdbId.has(id));
         useStore.getState().setCatalog(c);
       })
       .catch((e: Error) => setError(e.message));

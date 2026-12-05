@@ -21,6 +21,14 @@ export function sanitizeWatchlist(raw: unknown): Record<number, Status> {
   return out;
 }
 
+/** A string that changes only when the set of Watched films changes (Plan/Watching edits don't). */
+export function watchedKey(items: Record<number, Status>): string {
+  return Object.keys(items)
+    .filter((id) => items[Number(id)] === 'watched')
+    .sort()
+    .join(',');
+}
+
 interface WatchState {
   /** Keyed by TMDB id so entries survive data rebuilds. */
   items: Record<number, Status>;

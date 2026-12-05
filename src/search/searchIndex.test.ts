@@ -41,4 +41,16 @@ describe('search', () => {
   it('respects limit', () => {
     expect(buildSearchIndex(cat, people).search('god', 2)).toHaveLength(2);
   });
+
+  it('"Title Year" picks the right film', () => {
+    const c2 = parseCatalog({
+      v: 1, media: 'movie', built: 'b', count: 2, genres: [], clusters: [], gems: { minRating: 8, maxVotes: 1 },
+      films: {
+        id: [1, 2], title: ['Heat', 'Heat'], year: [1986, 1995], x: [0, 0], y: [0, 0], cluster: [0, 0], size: [0, 0],
+        genres: [0, 0], rating: [60, 83], votes: [9000, 8000], director: ['', ''],
+      },
+    } as MapJson);
+    expect(buildSearchIndex(c2).search('heat 1995')[0]).toEqual({ kind: 'film', index: 1 });
+    expect(buildSearchIndex(c2).search('heat')[0]).toEqual({ kind: 'film', index: 0 }); // no year → more votes wins
+  });
 });
