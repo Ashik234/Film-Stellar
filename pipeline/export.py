@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from . import config
+from .extras import write_watch
 from .vectors import write_vectors_bin
 
 MAP_GZ_BUDGET = 1_000_000  # hard fail above this
@@ -131,6 +132,7 @@ def export(
     out: Path | None = None,
     locations: dict | None = None,
     built: str | None = None,
+    extras: dict[int, dict] | None = None,
 ) -> dict:
     out = Path(out or config.out_dir(media))
     built = built or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -205,6 +207,8 @@ def export(
     _write(out / "collections.json", _dump(collections))
     write_vectors_bin(out / "vectors.bin", q, scale)
     write_graph_bin(out / "graph.bin", nb_idx, nb_sim)
+    if extras is not None:
+        write_watch(out, len(films), extras)
 
     report = _size_report(out)
     print(f"gems: {gems} + eligibility -> {sum(cols['gem'])} films")
@@ -220,6 +224,9 @@ def _size_report(out: Path) -> dict:
         report[name] = (len(b), len(gzip.compress(b, 9)))
     det = [p.read_bytes() for p in (out / "details").glob("*.json")]
     report["details/*"] = (sum(map(len, det)), sum(len(gzip.compress(b, 9)) for b in det))
+    w = [p.read_bytes() for p in (out / "watch").glob("*.json")]
+    if w:
+        report["watch/*"] = (sum(map(len, w)), sum(len(gzip.compress(b, 9)) for b in w))
     print("size report (raw / gzip):")
     for k, (raw, gz) in report.items():
         print(f"  {k:16s} {raw / 1024:9.1f} KB / {gz / 1024:8.1f} KB")
