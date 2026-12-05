@@ -22,6 +22,12 @@ export function skyRings(cat: Catalog, items: Record<number, Status>): SkyRings 
   return { idx, color };
 }
 
+/** Films "Show only my films" keeps lit, or null when none are in this catalog (never dim the whole sky). */
+export function onlyMineSet(cat: Catalog, items: Record<number, Status>): Set<number> | null {
+  const { idx } = skyRings(cat, items);
+  return idx.length ? new Set(idx) : null;
+}
+
 /** How films split across the map's regions, most films first. */
 export function regionCounts(cat: Catalog, idx: number[]): { name: string; n: number }[] {
   const counts = new Map<number, number>();

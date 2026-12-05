@@ -9,7 +9,7 @@ import { Gesture } from './gesture';
 import { insetsFor } from './insets';
 import { currentConstellation, genreColor, GOLD } from '../constellations/current';
 import { visibility } from '../filters/predicate';
-import { skyRings } from '../storage/mySky';
+import { onlyMineSet, skyRings } from '../storage/mySky';
 import { useWatchlist } from '../storage/watchlist';
 
 function catalogBounds(cat: Catalog) {
@@ -103,7 +103,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       } else {
         renderer.setLayer('constellation', null);
       }
-      const mine = st.onlyMine ? new Set(skyRings(cat, useWatchlist.getState().items).idx) : null;
+      const mine = st.onlyMine ? onlyMineSet(cat, useWatchlist.getState().items) : null;
       renderer.setVisibility(visibility(cat, st.filters, c, mine));
       dirty = true;
     };
@@ -117,7 +117,10 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
     const unsubWatch = useWatchlist.subscribe((s, prev) => {
       if (s.items === prev.items) return;
       applyMine();
-      if (useStore.getState().onlyMine) applyConstellation();
+      if (!useStore.getState().onlyMine) return;
+      // The list emptied out under the toggle: switch it off rather than leave a stuck-on control.
+      if (!onlyMineSet(cat, s.items)) useStore.getState().setOnlyMine(false);
+      else applyConstellation();
     });
 
     const unsub = useStore.subscribe((s, prev) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../data/catalog';
 import type { MapJson } from '../data/types';
-import { regionCounts, RING_COLORS, ringColor, skyRings } from './mySky';
+import { onlyMineSet, regionCounts, RING_COLORS, ringColor, skyRings } from './mySky';
 
 const cat = parseCatalog({
   v: 1, media: 'movie', built: 'b', count: 5, genres: [],
@@ -26,6 +26,12 @@ describe('your sky', () => {
     expect(r.idx.sort()).toEqual([0, 2]);
     expect(r.color[r.idx.indexOf(0)]).toBe('#d9b56a');
     expect(r.color[r.idx.indexOf(2)]).toBe('#8ab4ff');
+  });
+
+  it('"only my films" set is null when nothing on the list is in the catalog, so the sky never goes all-dim', () => {
+    expect(onlyMineSet(cat, {})).toBeNull();
+    expect(onlyMineSet(cat, { 999: 'plan' })).toBeNull();
+    expect([...onlyMineSet(cat, { 20: 'plan', 999: 'watched' })!]).toEqual([1]);
   });
 
   it('region counts, most films first', () => {

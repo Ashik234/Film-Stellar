@@ -38,7 +38,7 @@ export function WatchlistDrawer({ onClose }: { onClose: () => void }) {
       {entries.length === 0 && (
         <p className="con-hint">Open any film and mark it Watching, Plan or Watched. Lists stay in this browser.</p>
       )}
-      {entries.length > 0 && (
+      {(entries.length > 0 || onlyMine) && (
         <>
           <label className={`gem-toggle ${onlyMine ? 'on' : ''}`}>
             <input
