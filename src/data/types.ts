@@ -1,0 +1,94 @@
+export interface ClusterMeta {
+  name: string;
+  x: number;
+  y: number;
+}
+
+export interface MapJson {
+  v: number;
+  media: string;
+  built: string;
+  count: number;
+  genres: string[];
+  clusters: ClusterMeta[];
+  gems: { minRating: number; maxVotes: number };
+  films: {
+    id: number[];
+    title: string[];
+    year: number[];
+    x: number[];
+    y: number[];
+    cluster: number[];
+    size: number[];
+    genres: number[];
+    rating: number[];
+    votes: number[];
+    poster: string[];
+    director: string[];
+  };
+}
+
+export interface Catalog {
+  count: number;
+  built: string;
+  genres: string[];
+  clusters: ClusterMeta[];
+  gems: { minRating: number; maxVotes: number };
+  id: Int32Array;
+  title: string[];
+  year: Int16Array;
+  x: Float32Array;
+  y: Float32Array;
+  cluster: Uint8Array;
+  size: Float32Array;
+  genreMask: Uint32Array;
+  rating: Uint8Array;
+  votes: Int32Array;
+  poster: string[];
+  director: string[];
+  byTmdbId: Map<number, number>;
+}
+
+export interface PersonRef {
+  id: number;
+  name: string;
+}
+
+export interface CastRef extends PersonRef {
+  order: number;
+}
+
+export interface FilmDetails {
+  tmdbId: number;
+  overview: string;
+  runtime: number;
+  language: string;
+  originalTitle: string;
+  directors: PersonRef[];
+  cast: CastRef[];
+  neighbours: number[];
+  sims: number[];
+}
+
+export interface PersonEntry {
+  id: number;
+  name: string;
+  films: number[];
+}
+
+export interface People {
+  directors: PersonEntry[];
+  actors: PersonEntry[];
+}
+
+export interface Loc {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface Vectors {
+  n: number;
+  dim: number;
+  data: Float32Array;
+}
