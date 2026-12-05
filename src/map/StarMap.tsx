@@ -5,6 +5,7 @@ import { Camera, type CameraState } from './camera';
 import { Renderer } from './renderer';
 import { SpatialGrid } from './spatialGrid';
 import { Tooltip } from './Tooltip';
+import { currentConstellation, genreColor, GOLD } from '../constellations/current';
 
 function catalogBounds(cat: Catalog) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
@@ -79,7 +80,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
         dirty = true;
       }
       const twinkle = !reduced.matches;
-      const due = twinkle && now - lastDraw > 50; // idle twinkle at ~20fps
+      const due = twinkle && (renderer.animating || now - lastDraw > 50); // dash crawl at 60fps, idle twinkle ~20fps
       if (!dirty && !due) return;
       dirty = false;
       lastDraw = now;
@@ -88,7 +89,25 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
     };
     raf = requestAnimationFrame(loop);
 
+    const applyConstellation = () => {
+      const st = useStore.getState();
+      const c = currentConstellation(cat, st.people, st.mode, st.selection);
+      const vis = new Float32Array(cat.count).fill(1);
+      if (c) {
+        vis.fill(0.2);
+        for (const i of c.members) vis[i] = 1;
+        const genre = st.mode === 'genre' ? st.selection! : undefined;
+        renderer.setLayer('constellation', { c, color: genre ? genreColor(cat, genre) : GOLD, genre });
+      } else {
+        renderer.setLayer('constellation', null);
+      }
+      renderer.setVisibility(vis);
+      dirty = true;
+    };
+    applyConstellation();
+
     const unsub = useStore.subscribe((s, prev) => {
+      if (s.mode !== prev.mode || s.selection !== prev.selection || s.people !== prev.people) applyConstellation();
       if (s.hover !== prev.hover || s.selected !== prev.selected) dirty = true;
       if (s.rays !== prev.rays) {
         renderer.setLayer('rays', s.rays);
@@ -96,7 +115,7 @@ export function StarMap({ cat, onStarClick }: { cat: Catalog; onStarClick: (i: n
       }
       const req = s.cameraRequest;
       if (!req || req === prev.cameraRequest) return;
-      const to = req.kind === 'point' ? { cx: req.cx, cy: req.cy, zoom: req.zoom } : cam.fit(req.bounds, 80);
+      const to = req.kind === 'point' ? { cx: req.cx, cy: req.cy, zoom: req.zoom } : cam.fit(req.bounds, 120);
       velocity = { x: 0, y: 0 };
       tween = { from: { cx: cam.cx, cy: cam.cy, zoom: cam.zoom }, to, start: performance.now() };
     });

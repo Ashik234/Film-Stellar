@@ -4,6 +4,17 @@ import type { Camera } from './camera';
 import { bucketFor, regionColor, SpriteBank, RADIUS_BUCKETS } from './sprites';
 import { Sky } from './sky';
 import type { Rays } from '../store';
+import type { Constellation } from '../constellations/modes';
+
+export interface ConstellationLayer {
+  c: Constellation;
+  color: string;
+  /** In genre mode: the genre whose region labels light up. */
+  genre?: string;
+}
+
+const MEMBER_COLOR = '#ffe2a0';
+const MEMBER_SCALE = 1.6;
 
 export interface FrameState {
   t: number; // seconds
@@ -30,6 +41,8 @@ export class Renderer {
   private dpr = 1;
   visibility: Float32Array;
   private rays: Rays | null = null;
+  private con: ConstellationLayer | null = null;
+  private member = new Uint8Array(0);
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -52,8 +65,20 @@ export class Renderer {
     this.sprites = new SpriteBank(this.dpr);
   }
 
-  setLayer(name: 'rays', data: Rays | null): void {
-    if (name === 'rays') this.rays = data;
+  setLayer(name: 'rays', data: Rays | null): void;
+  setLayer(name: 'constellation', data: ConstellationLayer | null): void;
+  setLayer(name: 'rays' | 'constellation', data: Rays | ConstellationLayer | null): void {
+    if (name === 'rays') this.rays = data as Rays | null;
+    else {
+      this.con = data as ConstellationLayer | null;
+      this.member = new Uint8Array(this.cat.count);
+      for (const i of this.con?.c.members ?? []) this.member[i] = 1;
+    }
+  }
+
+  /** True while something needs drawing every frame (the dash crawl). */
+  get animating(): boolean {
+    return this.con !== null && this.con.c.edges.length > 0;
   }
 
   setVisibility(alpha: Float32Array): void {
@@ -67,23 +92,29 @@ export class Renderer {
     this.sky.draw(ctx, w, h, fs.t, cam.cx * s, cam.cy * s, fs.twinkle);
     this.drawRegionLabels(cam);
     this.drawRays(cam);
+    this.drawConstellationLines(cam, fs);
     this.drawStars(cam, fs);
     if (cam.zoom > 4) this.drawStarLabels(cam);
+    this.drawConstellationLabels(cam);
     this.drawRing(cam, fs.selected, '#d9b56a', 6, 1.5);
     this.drawRing(cam, fs.hover, '#ffffff', 5, 1);
   }
 
   private drawRegionLabels(cam: Camera): void {
     const alpha = cam.zoom <= 3 ? 1 : Math.max(0, 1 - (cam.zoom - 3) / 3);
-    if (alpha <= 0) return;
+    const genre = this.con?.genre?.toLowerCase();
+    if (alpha <= 0 && !genre) return;
     const { ctx } = this;
     ctx.font = REGION_FONT;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '1.5px';
-    ctx.fillStyle = `rgba(200,205,225,${0.28 * alpha})`;
+    const faint = `rgba(200,205,225,${0.28 * alpha})`;
     for (const c of this.cat.clusters) {
+      const lit = genre !== undefined && c.name.toLowerCase().includes(genre);
+      if (!lit && alpha <= 0) continue;
       const [x, y] = cam.toScreen(c.x, c.y);
+      ctx.fillStyle = lit ? this.con!.color : faint;
       ctx.fillText(c.name.toUpperCase(), x, y);
     }
     (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
@@ -97,9 +128,10 @@ export class Renderer {
     const rScale = Math.min(Math.sqrt(cam.zoom), 4);
     const dots = cam.zoom < 1.5;
     const maxR = RADIUS_BUCKETS[RADIUS_BUCKETS.length - 1];
+    const member = this.con ? this.member : null;
     for (let i = cat.count - 1; i >= 0; i--) {
       const vis = this.visibility[i];
-      if (vis <= 0) continue;
+      if (vis <= 0 || (member && member[i])) continue;
       const x = cat.x[i] * s + ox;
       const y = cat.y[i] * s + oy;
       const r = Math.min(maxR, (0.7 + 2.8 * cat.size[i]) * rScale);
@@ -116,7 +148,61 @@ export class Renderer {
       const d = SpriteBank.drawSize(r);
       ctx.drawImage(sprite, x - d / 2, y - d / 2, d, d);
     }
+    if (this.con) {
+      for (const i of this.con.c.members) {
+        if (this.visibility[i] <= 0) continue;
+        const x = cat.x[i] * s + ox;
+        const y = cat.y[i] * s + oy;
+        const r = Math.max(1.6, (0.7 + 2.8 * cat.size[i]) * rScale * MEMBER_SCALE);
+        const d = SpriteBank.drawSize(r);
+        if (x < -d || y < -d || x > w + d || y > h + d) continue;
+        ctx.globalAlpha = Math.max(0.85, this.visibility[i]);
+        ctx.drawImage(this.sprites.get(MEMBER_COLOR, bucketFor(Math.min(r, maxR))), x - d / 2, y - d / 2, d, d);
+      }
+    }
     ctx.globalAlpha = 1;
+  }
+
+  private drawConstellationLines(cam: Camera, fs: FrameState): void {
+    const con = this.con;
+    if (!con || con.c.edges.length === 0) return;
+    const { ctx, cat } = this;
+    ctx.beginPath();
+    for (const [a, b] of con.c.edges) {
+      const [x0, y0] = cam.toScreen(cat.x[a], cat.y[a]);
+      const [x1, y1] = cam.toScreen(cat.x[b], cat.y[b]);
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+    }
+    ctx.save();
+    ctx.strokeStyle = con.color;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.12;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.3;
+    ctx.shadowColor = con.color;
+    ctx.shadowBlur = 10;
+    ctx.setLineDash([5, 5]);
+    ctx.lineDashOffset = fs.twinkle ? -fs.t * 18 : 0;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawConstellationLabels(cam: Camera): void {
+    const con = this.con;
+    if (!con) return;
+    const { ctx, cat, width: w, height: h } = this;
+    ctx.font = LABEL_FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = 'rgba(240,235,220,0.92)';
+    for (const i of con.c.labels) {
+      const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
+      if (x < -20 || y < 0 || x > w || y > h + 10) continue;
+      ctx.fillText(starLabel(cat, i), x + 8, y - 6);
+    }
   }
 
   private drawRays(cam: Camera): void {
@@ -151,7 +237,7 @@ export class Renderer {
     ctx.fillStyle = 'rgba(233,230,223,0.62)';
     let placed = 0;
     for (let i = 0; i < cat.count && placed < 60; i++) {
-      if (this.visibility[i] < 0.5) continue;
+      if (this.visibility[i] < 0.5 || (this.con && this.member[i])) continue;
       const [x, y] = cam.toScreen(cat.x[i], cat.y[i]);
       if (x < 0 || y < 12 || x > w - 40 || y > h) continue;
       const cell = Math.floor(y / CH) * cols + Math.floor(x / CW);
