@@ -31,7 +31,9 @@ export default function App() {
   const toggleDrawer = (d: 'filters' | 'watchlist' | 'taste') => setDrawer((cur) => (cur === d ? null : d));
   const wide = useMediaQuery('(min-width: 720px)');
   const [error, setError] = useState<string | null>(null);
-  const [conOpen, setConOpen] = useState(() => window.matchMedia('(min-width: 1000px)').matches);
+  const conOpen = useStore((s) => s.conOpen);
+  const setConOpen = (v: boolean | ((o: boolean) => boolean)) =>
+    useStore.getState().setConOpen(typeof v === 'function' ? v(useStore.getState().conOpen) : v);
   useHashSync();
 
   useEffect(() => {
@@ -50,17 +52,6 @@ export default function App() {
       setDrawer(null);
     }
   }, [wide, selected]);
-
-  // Tell the camera which parts of the screen panels cover, so it frames content in the rest.
-  useEffect(() => {
-    const sheetUp = !wide && (conOpen || selected >= 0);
-    useStore.getState().setInsets({
-      top: wide ? 60 : 108,
-      left: wide && conOpen ? 324 : 0,
-      right: wide && selected >= 0 ? 404 : 0,
-      bottom: sheetUp ? Math.round(window.innerHeight * 0.4) : 24,
-    });
-  }, [wide, conOpen, selected]);
 
   const onPerson = (kind: 'director' | 'actor', id: number) => {
     useStore.getState().select(-1);
